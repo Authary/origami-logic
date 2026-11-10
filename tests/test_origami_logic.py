@@ -6,7 +6,8 @@ import pytest
 
 from origami_logic import gadgets as G
 from origami_logic.circuit import OrigamiCircuit
-from origami_logic.formula import evaluate, parse, to_gate_tree, variables
+from origami_logic.formula import (evaluate, on_negated_leaves, parse, to_gate_tree,
+                                   variables)
 from origami_logic.geometry import ConvexPaper
 from origami_logic.pattern import MOUNTAIN, VALLEY, build_arrangement
 from origami_logic.solver import FoldProblem
@@ -90,8 +91,27 @@ def test_gate_tree_preserves_semantics(text):
         assert evaluate(f, env) == evaluate(t, env)
 
 
+@pytest.mark.parametrize("text", ["a & b | ~c", "a ^ b", "(a nor b) & c"])
+def test_negated_leaves_rewrite(text):
+    t = to_gate_tree(parse(text))
+    u = on_negated_leaves(t)
+    vs = variables(t)
+    for vals in itertools.product((False, True), repeat=len(vs)):
+        env = dict(zip(vs, vals))
+        assert evaluate(u, {k: not v for k, v in env.items()}) == evaluate(t, env)
+
+
+@pytest.mark.parametrize("text", ["~a", "(a & b) | ~c", "a ^ b", "(a & 1) | 1"])
+def test_one_input_per_variable(text):
+    circ = OrigamiCircuit(text)
+    names = [port.name for port, _ in circ.layout.inputs]
+    assert len(names) == len(set(names))
+    assert set(circ.variables) <= set(names)
+
+
 @pytest.mark.parametrize("text", ["a", "~a", "a & b", "a | ~b", "a ^ b", "(a | b) & (c | d)",
-                                  "a -> (b <-> c)", "(a & 1) | 0"])
+                                  "a -> (b <-> c)", "(a & 1) | 0", "(a & b) | ~c",
+                                  "(a | b) & (~a | c)"])
 def test_circuits_fold_correctly(text):
     circ = OrigamiCircuit(text)
     for vals in itertools.product((False, True), repeat=len(circ.variables)):

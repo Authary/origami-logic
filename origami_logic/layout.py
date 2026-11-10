@@ -7,8 +7,9 @@ Every value travels downward. For each tree node:
     the right child's down-left copy, and its output goes down vertically.
 
 Since the gate inputs arrive negated, a node computing op(A, B) uses the gate
-DUAL[op] on (not A, not B). Each leaf is its own input wire entering from the top
-edge, so a tree needs no fan-out and signal wires never cross.
+DUAL[op] on (not A, not B). If no variable is repeated, each leaf is its own input
+wire entering from the top edge. Otherwise every variable gets one input wire, a
+*bus* above the circuit that twists copy down to its leaves (see _fan_out).
 
 The unused copy made by each twist is a *junk* wire, sent to the paper edge.
 Placement uses the lattice coordinates X = s = y + c/2 and Y = k = y - c/2 (c is
@@ -125,11 +126,14 @@ class Sub:
 class Params:
     tau: float = 7.0     # spacing between parallel junk rays and clearances
     tau_g: float = 6.0   # distance from a gadget to the nearest intersector on its wire
+    leaf_pad: float = 0.0  # extra columns on each side of a leaf (room for fan-out wires)
+    delta: int = 4       # fan-out: length of the up-right step after each tap
+    sep: float = 6.0     # fan-out: vertical distance between buses
 
 
 def _layout(e: Expr, prm: Params) -> Sub:
     if isinstance(e, (Var, Const)):
-        w = max(TWIST_RADIUS / COL, 1.0) + MARGIN / COL / 2
+        w = max(TWIST_RADIUS / COL, 1.0) + MARGIN / COL / 2 + prm.leaf_pad
         return Sub(leaves=[(0, 0, e)], lo=-w, hi=w, top=TWIST_RADIUS)
     assert isinstance(e, Op)
     gate = DUAL[e.op]
@@ -176,19 +180,22 @@ class Layout:
     gadgets: list[Placed]
 
 
-def layout(tree: Expr) -> Layout:
+def layout(tree: Expr, fanout: bool = False) -> Layout:
+    """With `fanout`, each variable (or constant) has a single input wire, copied by
+    twists to all its leaves; the leaves then receive the *negated* value."""
     if isinstance(tree, (Var, Const)):
         return _single_wire(tree)
     last = None
     for scale in (1.0, 1.5, 2.0, 3.0):
+        prm = Params(7.0 * scale, 6.0 * scale, leaf_pad=2.0 * scale if fanout else 0.0)
         try:
-            return _materialize(_layout(tree, Params(7.0 * scale, 6.0 * scale)))
+            return _materialize(_layout(tree, prm), prm, fanout)
         except LayoutError as err:
             last = err
     raise last
 
 
-def _materialize(sub: Sub) -> Layout:
+def _materialize(sub: Sub, prm: Params, fanout: bool) -> Layout:
     # the root twist is not needed: the final gate output goes straight down
     gadgets = []
     centres = {}
@@ -206,22 +213,28 @@ def _materialize(sub: Sub) -> Layout:
         wires.append(Wire(a, b, ((a, centres[X1, Y1]), (b, centres[X2, Y2]))))
     gx, gy = sub.gate
     out = plane(gx, gy)
-    top_y = sub.top + TOP_MARGIN
     bottom = out.imag - GATE_RADIUS["OR"] - TOP_MARGIN
     wires.append(Wire(out, complex(out.real, bottom - 1), ((out, centres[gx, gy]),)))
-    inputs = []
-    for X, Y, leaf in sub.leaves:
-        z = plane(X, Y)  # its twist was added by Sub.with_root
-        wires.append(Wire(complex(z.real, top_y + 1), z, ((z, TWIST_RADIUS),)))
-        inputs.append((Port(_leaf_name(leaf), complex(z.real, top_y - 0.4), -1j, "in"), leaf))
     output = Port("out", complex(out.real, bottom + 0.4), -1j, "out")
     xs = [p.gadget.center.real for p in gadgets]
+    leaves = [(plane(X, Y), leaf) for X, Y, leaf in sub.leaves]  # twists added by with_root
     pad = 3.0
-    paper = ConvexPaper.rectangle(min(xs) - pad, bottom, max(xs) + pad, top_y)
+    if fanout:
+        inputs, paper, band_junk = _fan_out(leaves, sub.top, bottom, xs, wires, gadgets, prm)
+    else:
+        top_y = sub.top + TOP_MARGIN
+        inputs, band_junk = [], []
+        for z, leaf in leaves:
+            wires.append(Wire(complex(z.real, top_y + 1), z, ((z, TWIST_RADIUS),)))
+            inputs.append((Port(_leaf_name(leaf), complex(z.real, top_y - 0.4), -1j, "in"), leaf))
+        paper = ConvexPaper.rectangle(min(xs) - pad, bottom, max(xs) + pad, top_y)
     # down-right junk first, so that down-left junk is the wire shifted at junk crossings
     for rays, d in ((sub.down_rays, unit(330)), (sub.left_rays, unit(210))):
         for X, Y, _ in rays:
-            _route_junk(plane(X, Y), d, TWIST_RADIUS, wires, gadgets, paper)
+            _route(plane(X, Y), d, TWIST_RADIUS, wires, gadgets, paper=paper)
+    for z, d in band_junk:
+        _route(z, d, TWIST_RADIUS, wires, gadgets, paper=paper)
+    _check_parallel(wires)
     creases = []
     for p in gadgets:
         creases += clip_to_disk(p.gadget.creases, p.gadget.center, p.radius)
@@ -295,14 +308,17 @@ def _intersector_for(center: complex, straight_dir: complex, travel: complex) ->
     raise LayoutError("no intersector orientation fits")
 
 
-def _route_junk(start: complex, d: complex, r_start: float, wires: list[Wire],
-                gadgets: list[Placed], paper: ConvexPaper) -> None:
-    """Send an unused wire to the paper edge, inserting an intersector at every wire
-    it crosses. The junk wire is the one that gets shifted."""
+def _route(start: complex, d: complex, r_start: float, wires: list[Wire],
+           gadgets: list[Placed], *, paper: ConvexPaper | None = None,
+           stop_x: float | None = None, r_stop: float = 0.0) -> complex:
+    """Run a wire from `start` along `d`, inserting an intersector at every wire it
+    crosses; this wire is the one that gets shifted. Without `stop_x` it is a junk
+    wire running to the edge of `paper`; with it, the wire stops at real abscissa
+    `stop_x` (on a gadget of radius `r_stop`) and the end point is returned."""
     p, cuts = start, ((start, r_start),)
     for _ in range(1000):
-        t_exit = _ray_exit(p, d, paper)
-        hit, t_hit = None, t_exit
+        t_end = _ray_exit(p, d, paper) if stop_x is None else (stop_x - p.real) / d.real
+        hit, t_hit = None, t_end - (0 if stop_x is None else 1e-6)
         for w in wires:
             for a, b in w.visible():
                 e = b - a
@@ -318,29 +334,165 @@ def _route_junk(start: complex, d: complex, r_start: float, wires: list[Wire],
                 continue
             t = _ray_disk(p, d, g.gadget.center, g.radius + WIRE_SPACING)
             if t is not None and t < t_hit:
-                raise LayoutError(f"junk wire from {start:.2f} runs into the {g.gadget.name} "
+                raise LayoutError(f"wire from {start:.2f} runs into the {g.gadget.name} "
                                   f"at {g.gadget.center:.2f}")
         if hit is None:
-            wires.append(Wire(p, p + (t_exit + 10) * d, cuts, junk=True))  # clipped later
-            return
+            if stop_x is not None:
+                end = p + t_end * d
+                wires.append(Wire(p, end, cuts + ((end, r_stop),)))
+                return end
+            wires.append(Wire(p, p + (t_end + 10) * d, cuts, junk=True))  # clipped later
+            return p
         x = p + t_hit * d
         rx = INTERSECTOR_RADIUS
-        for g in gadgets:
-            if abs(g.gadget.center - x) < rx + g.radius + 0.3:
-                raise LayoutError(f"no room for an intersector at {x:.2f} (near {g.gadget.name})")
-        for w in wires:
-            if w is hit:
-                continue
-            if any(_seg_dist(x, a, b) < rx + WIRE_SPACING + 0.3 for a, b in w.visible()):
-                raise LayoutError(f"no room for an intersector at {x:.2f} (wires too close)")
+        _check_room(x, rx, [w for w in wires if w is not hit], gadgets)
         gx = _intersector_for(x, hit.end - hit.start, d)
         gadgets.append(Placed(gx, rx))
-        wires.append(Wire(p, x, cuts + ((x, rx),), junk=True))
+        wires.append(Wire(p, x, cuts + ((x, rx),), junk=stop_x is None))
         out = gx.port("b_out")
         # continue on the shifted line, starting level with the intersector centre
         p = out.point - dot(out.point - x, d) * d
         cuts = ((x, rx),)
-    raise LayoutError("junk routing did not terminate")
+    raise LayoutError("wire routing did not terminate")
+
+
+def _check_room(z: complex, r: float, wires: list[Wire], gadgets: list[Placed]) -> None:
+    """A gadget of radius r at z must keep clear of other gadgets and wires."""
+    for g in gadgets:
+        if abs(g.gadget.center - z) < r + g.radius + 0.3:
+            raise LayoutError(f"no room for a gadget at {z:.2f} (near {g.gadget.name})")
+    for w in wires:
+        if any(_seg_dist(z, a, b) < r + WIRE_SPACING + 0.3 for a, b in w.visible()):
+            raise LayoutError(f"no room for a gadget at {z:.2f} (wires too close)")
+
+
+def _check_parallel(wires: list[Wire]) -> None:
+    """Parallel wires must be at least three lattice lines apart where they overlap."""
+    pieces = [(a, b) for w in wires for a, b in w.visible() if abs(b - a) > 1e-9]
+    for i, (a, b) in enumerate(pieces):
+        d = (b - a) / abs(b - a)
+        for c, e in pieces[i + 1:]:
+            if abs(cross(d, e - c)) > 1e-6 * abs(e - c):
+                continue
+            if abs(cross(d, c - a)) > 3 * WIRE_SPACING - 1e-6:
+                continue
+            t = sorted((dot(c - a, d), dot(e - a, d)))
+            if min(t[1], abs(b - a)) - max(t[0], 0.0) > 1e-6:
+                raise LayoutError(f"parallel wires too close near {c:.2f}")
+
+
+# --- fan-out -------------------------------------------------------------------
+
+def _fan_out(leaves: list[tuple[complex, Expr]], circuit_top: float, bottom: float,
+             xs: list[float], wires: list[Wire], gadgets: list[Placed], prm: Params):
+    """One input wire per variable. It enters from the left edge as a *bus* running
+    down-right (330 degrees) above the circuit. Where the bus meets the column of a
+    leaf of its variable, a twist pointing up sends a copy straight down to the
+    leaf, and another one up-right; a twist pointing down a few lines further turns
+    the latter back to 330 degrees. Each twist negates, so leaves receive the
+    negated value and the bus keeps the original. The spare outputs (up at each
+    turn, up-right after the last tap) are junk wires sent to the top edge.
+
+    Buses are stacked, the one ending leftmost on top, so that the junk leaving the
+    end of a bus never meets a bus above it. Copies going down cross the buses
+    below, which take the shift at the intersectors.
+
+    Returns the input ports, the paper, and the junk rays still to route."""
+    groups: dict[str, list[tuple[int, complex, Expr]]] = {}
+    for z, leaf in leaves:
+        groups.setdefault(_leaf_name(leaf), []).append((round(z.real / COL), z, leaf))
+    for taps in groups.values():
+        taps.sort(key=lambda t: t[0])
+    names = sorted(groups, key=lambda n: groups[n][-1][0])
+    cols = [c for taps in groups.values() for c, _, _ in taps]
+    c_left = math.floor(min(min(cols), min(xs) / COL)) - 6
+    c_right = math.ceil(max(max(cols) + prm.delta, max(xs) / COL)) + 4
+    clear = circuit_top + 4.0  # lowest height a bus may reach
+    # bus line X (it keeps X) is at height X - c/2 over column c
+    base = math.ceil(clear + max(cols) / 2) + 1
+    for _ in range(20):
+        W, Gs = list(wires), list(gadgets)
+        floor: dict[int, float] = {}
+        ports, junk, lowest, highest = [], [], math.inf, -math.inf
+        X = base + (len(names) - 1) * prm.sep
+        for name in names:
+            for _ in range(20):
+                Wt, Gt = list(W), list(Gs)
+                try:
+                    port, bus, jt = _route_bus(name, groups[name], X, c_left, Wt, Gt, prm)
+                except LayoutError:  # usually: too close to the buses above
+                    X -= 2
+                    continue
+                prof = _profile(bus)
+                gap = min((floor[c] - hi for c, (_, hi) in prof.items() if c in floor),
+                          default=math.inf)
+                if gap >= prm.sep:
+                    break
+                X -= math.ceil(prm.sep - gap)
+            else:
+                raise LayoutError(f"cannot place the bus of {name} below the ones above")
+            W, Gs = Wt, Gt
+            ports.append((port, groups[name][0][2]))
+            junk += jt
+            for c, (lo, hi) in prof.items():
+                floor[c] = min(floor.get(c, math.inf), lo)
+                if c >= c_left:
+                    lowest, highest = min(lowest, lo), max(highest, hi)
+            X -= prm.sep
+        if lowest >= clear:
+            break
+        base += math.ceil(clear - lowest)
+    else:
+        raise LayoutError("cannot fit the fan-out above the circuit")
+    wires[:], gadgets[:] = W, Gs
+    paper = ConvexPaper.rectangle(c_left * COL, bottom, c_right * COL, highest + TOP_MARGIN + 2)
+    return ports, paper, junk
+
+
+def _route_bus(name: str, taps: list[tuple[int, complex, Expr]], X: int, c_left: int,
+               wires: list[Wire], gadgets: list[Placed], prm: Params):
+    """Route one bus on lattice line X (see _fan_out); returns its input port, its
+    own wires (for the spacing check) and its junk rays."""
+    d = unit(330)
+    start = plane(X, X - (c_left - 2))  # outside the paper, clipped later
+    first = len(wires)
+    copies = set()
+    junk = []
+    p, r = start, 0.0
+    for k, (c, z, _) in enumerate(taps):
+        t = _route(p, d, r, wires, gadgets, stop_x=c * COL, r_stop=TWIST_RADIUS)
+        _check_room(t, TWIST_RADIUS, wires[:-1], gadgets)
+        gadgets.append(Placed(G.triangle_twist().transformed(translate=t), TWIST_RADIUS))
+        wires.append(Wire(t, z, ((t, TWIST_RADIUS), (z, TWIST_RADIUS))))  # copy to the leaf
+        copies.add(id(wires[-1]))
+        if k == len(taps) - 1:
+            junk.append((t, unit(30)))
+            break
+        p = _route(t, unit(30), TWIST_RADIUS, wires, gadgets,
+                   stop_x=(c + prm.delta) * COL, r_stop=TWIST_RADIUS)
+        _check_room(p, TWIST_RADIUS, wires[:-1], gadgets)
+        gadgets.append(Placed(G.triangle_twist().transformed(rotate=180, translate=p),
+                              TWIST_RADIUS))
+        junk.append((p, 1j))
+        r = TWIST_RADIUS
+    x_port = c_left * COL + 1.0  # both valleys of the port inside the paper
+    port = Port(name, start + (x_port - start.real) / d.real * d, d, "in")
+    return port, [w for w in wires[first:] if id(w) not in copies], junk
+
+
+def _profile(ws: list[Wire]) -> dict[int, tuple[float, float]]:
+    """Lowest and highest height of the wires over each integer column."""
+    prof: dict[int, tuple[float, float]] = {}
+    for w in ws:
+        a, b = w.start, w.end
+        if abs(b.real - a.real) < 1e-9:
+            continue
+        lo, hi = sorted((a.real / COL, b.real / COL))
+        for c in range(math.ceil(lo - 1e-9), math.floor(hi + 1e-9) + 1):
+            y = a.imag + (c * COL - a.real) * (b.imag - a.imag) / (b.real - a.real)
+            mn, mx = prof.get(c, (y, y))
+            prof[c] = (min(mn, y), max(mx, y))
+    return prof
 
 
 # --- crease generation -------------------------------------------------------

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .formula import Const, Expr, evaluate, parse, to_gate_tree, variables
+from .formula import (Const, Expr, evaluate, leaf_names, on_negated_leaves, parse,
+                      to_gate_tree, variables)
 from .layout import Layout, layout
 from .pattern import Arrangement, build_arrangement
 from .render import to_fold, to_svg
@@ -25,7 +26,12 @@ class OrigamiCircuit:
         self.formula: Expr = parse(text)
         self.tree: Expr = to_gate_tree(self.formula)
         self.variables = variables(self.formula)
-        self.layout: Layout = layout(self.tree)
+        # A variable used several times enters once and is copied by twists, which
+        # deliver its negation to the leaves; the gates then work on negated leaves.
+        names = leaf_names(self.tree)
+        self.fanout = len(set(names)) < len(names)
+        self.gates: Expr = on_negated_leaves(self.tree) if self.fanout else self.tree
+        self.layout: Layout = layout(self.gates, fanout=self.fanout)
         self.arrangement: Arrangement = build_arrangement(self.layout.creases, self.layout.paper)
         self.problem = FoldProblem(self.arrangement)
         for placed in self.layout.gadgets:

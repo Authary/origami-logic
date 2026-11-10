@@ -164,6 +164,29 @@ def to_gate_tree(e: Expr) -> Expr:
     raise ValueError(e.op)
 
 
+DE_MORGAN = {"AND": "OR", "OR": "AND", "NAND": "NOR", "NOR": "NAND"}
+
+
+def leaf_names(e: Expr) -> list[str]:
+    """Names of the leaves of a gate tree, with repetitions, left to right."""
+    if isinstance(e, Var):
+        return [e.name]
+    if isinstance(e, Const):
+        return ["TRUE" if e.value else "FALSE"]
+    return leaf_names(e.left) + leaf_names(e.right)
+
+
+def on_negated_leaves(t: Op) -> Op:
+    """Gate tree of the same shape computing t when each leaf wire carries the
+    negation of its leaf: not t(not x) is t with AND<->OR and NAND<->NOR swapped,
+    and the root gate is then negated."""
+    def dual(x: Expr) -> Expr:
+        return Op(DE_MORGAN[x.op], dual(x.left), dual(x.right)) if isinstance(x, Op) else x
+
+    d = dual(t)
+    return Op(NEGATED[d.op], d.left, d.right)
+
+
 def to_text(e: Expr) -> str:
     if isinstance(e, Var):
         return e.name

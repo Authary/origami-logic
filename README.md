@@ -33,13 +33,20 @@ Conventions (from the paper): wires are three consecutive lattice lines, a manda
 mountain between two optional valleys; a wire is TRUE iff the valley on the **left**
 of its travel direction is active.
 
-Layout: each leaf of the formula tree is its own input wire entering from the top.
-A child's value goes down into a triangle twist, which makes two negated copies
+Layout: a child's value goes down into a triangle twist, which makes two negated copies
 travelling down-left and down-right; the parent gate sits where the left child's
 down-right copy meets the right child's down-left copy. Because inputs arrive
 negated, `op(A, B)` is built with the dual gate (AND→NOR, OR→NAND, NAND→OR,
 NOR→AND); `¬x` becomes `NAND(x, x)`. The unused twist copies are junk wires sent to
 the paper edge through intersectors (the junk wire takes the intersector's shift).
+
+Inputs: each variable has a single input wire. If no variable is repeated, the
+leaves' wires simply enter from the top. Otherwise each variable enters from the
+left edge on a *bus* running down-right above the circuit; over each of its leaves
+a pair of twists sends a copy straight down and turns the bus back on course.
+Twists negate, so the leaves receive negated values, and the gate tree is rewritten
+by De Morgan (AND↔OR, NAND↔NOR, root negated) to compensate. Copies crossing other
+buses go through intersectors, the bus taking the shift.
 
 ## What is verified, and what is not
 
