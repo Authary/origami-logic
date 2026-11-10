@@ -8,7 +8,7 @@ import sys
 
 from .circuit import OrigamiCircuit
 from .formula import to_text
-from .render import svg_to_pdf
+from .render import STYLES, svg_to_pdf
 
 
 def _bool(s: str) -> bool:
@@ -35,6 +35,9 @@ def main(argv=None) -> int:
     ap.add_argument("assignment", nargs="*", help="name=0/1 for each variable")
     ap.add_argument("-o", "--out", default="circuit", help="output file prefix")
     ap.add_argument("--pdf", action="store_true", help="also write PDF versions of the SVGs")
+    ap.add_argument("--style", default="default", choices=list(STYLES),
+                    help="drawing style: " + "; ".join(f"{s.name}: {s.description}"
+                                                       for s in STYLES.values()))
     ap.add_argument("--check-all", action="store_true",
                     help="fold every input combination and compare with the formula")
     args = ap.parse_args(argv)
@@ -48,7 +51,7 @@ def main(argv=None) -> int:
         print(f"  output: {to_text(circ.main)}")
     print(f"pattern: {len(circ.layout.inputs)} input wires, {len(circ.layout.gadgets)} gadgets, "
           f"{len(arr.vertices)} vertices, {len(arr.edges)} creases")
-    _write(args, "_pattern", circ.svg(), "all creases, optional ones in blue")
+    _write(args, "_pattern", circ.svg(style=args.style), "all creases")
 
     if args.check_all:
         ok = True
@@ -70,7 +73,7 @@ def main(argv=None) -> int:
         r = circ.fold(env)
         print(f"output wire: {r.output} (formula: {r.expected}); "
               f"{'forced by the crease pattern' if r.output_forced else 'NOT forced'}")
-        _write(args, "_folded", circ.svg(r, env), "the folding for these inputs")
+        _write(args, "_folded", circ.svg(r, env, style=args.style), "the folding for these inputs")
         with open(args.out + "_folded.fold", "w") as f:
             f.write(circ.fold_file(r))
         print(f"wrote {args.out}_folded.fold")

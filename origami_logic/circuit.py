@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .formula import (Const, Expr, de_morgan_dual, evaluate, factor_shared, leaf_names,
-                      on_negated_leaves, parse, to_gate_tree, variables)
+from .formula import (Const, Expr, evaluate, factor_shared, leaf_names, parse, to_gate_tree,
+                      variables)
 from .layout import Layout, layout
 from .pattern import Arrangement, build_arrangement
-from .render import to_fold, to_svg
+from .render import Scene, SceneGadget, Style, build_scene, to_fold, to_svg
 from .solver import FoldProblem, Solution
 
 
@@ -26,15 +26,15 @@ class OrigamiCircuit:
         self.formula: Expr = parse(text)
         self.tree: Expr = to_gate_tree(self.formula)
         self.variables = variables(self.formula)
-        # A variable used several times enters once and is copied by twists, which
-        # deliver its negation to the leaves; the gates then work on negated leaves.
-        # A subformula used several times is computed once ("@i") and copied the
-        # same way: its circuit computes its negation (the twist then negates it).
+        # A variable used several times enters once, from the top edge, into a twist
+        # whose output is a bus carrying its negation; twists tap the bus and deliver
+        # the value itself to each leaf. A subformula used several times is computed
+        # once ("@i") and its output goes through a twist into a bus the same way.
         self.shared, self.main = factor_shared(self.tree)
         names = leaf_names(self.main)
         self.fanout = bool(self.shared) or len(set(names)) < len(names)
         if self.fanout:
-            self.stages = [de_morgan_dual(s) for s in self.shared] + [on_negated_leaves(self.main)]
+            self.stages = self.shared + [self.main]
         else:
             self.stages = [self.tree]
         self.layout: Layout = layout(self.stages, fanout=self.fanout)
@@ -67,7 +67,10 @@ class OrigamiCircuit:
         out = self.problem.read(sol, self.layout.output)
         return FoldResult(sol, out, len(outs) == 1, evaluate(self.formula, env))
 
-    def svg(self, result: FoldResult | None = None, env: dict[str, bool] | None = None) -> str:
+    def scene(self, result: FoldResult | None = None,
+              env: dict[str, bool] | None = None) -> Scene:
+        """What to draw: the generic pattern, or with `result` the folding (`env`
+        gives the input values shown on the ports)."""
         ports = []
         for port, leaf in self.layout.inputs:
             val = None
@@ -75,8 +78,16 @@ class OrigamiCircuit:
                 val = leaf.value if isinstance(leaf, Const) else env[leaf.name]
             ports.append((port, val))
         ports.append((self.layout.output, result.output if result else None))
-        return to_svg(self.arrangement, self.layout.paper,
-                      result.solution.state if result else None, ports, title=self.text)
+        gadgets = [SceneGadget(p.gadget.name, p.gadget.center, p.radius)
+                   for p in self.layout.gadgets]
+        return build_scene(self.arrangement, self.layout.paper,
+                           result.solution.state if result else None, ports, gadgets,
+                           title=self.text)
+
+    def svg(self, result: FoldResult | None = None, env: dict[str, bool] | None = None,
+            style: str | Style | None = None) -> str:
+        """SVG drawing in the given style (a name from render.STYLES, or a Style)."""
+        return to_svg(self.scene(result, env), style)
 
     def fold_file(self, result: FoldResult) -> str:
         return to_fold(self.arrangement, self.layout.paper, result.solution.state)

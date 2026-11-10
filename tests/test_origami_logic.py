@@ -6,8 +6,7 @@ import pytest
 
 from origami_logic import gadgets as G
 from origami_logic.circuit import OrigamiCircuit
-from origami_logic.formula import (evaluate, factor_shared, on_negated_leaves, parse,
-                                   to_gate_tree, variables)
+from origami_logic.formula import evaluate, factor_shared, parse, to_gate_tree, variables
 from origami_logic.geometry import ConvexPaper
 from origami_logic.pattern import MOUNTAIN, VALLEY, build_arrangement
 from origami_logic.solver import FoldProblem
@@ -91,16 +90,6 @@ def test_gate_tree_preserves_semantics(text):
         assert evaluate(f, env) == evaluate(t, env)
 
 
-@pytest.mark.parametrize("text", ["a & b | ~c", "a ^ b", "(a nor b) & c"])
-def test_negated_leaves_rewrite(text):
-    t = to_gate_tree(parse(text))
-    u = on_negated_leaves(t)
-    vs = variables(t)
-    for vals in itertools.product((False, True), repeat=len(vs)):
-        env = dict(zip(vs, vals))
-        assert evaluate(u, {k: not v for k, v in env.items()}) == evaluate(t, env)
-
-
 @pytest.mark.parametrize("text,n_shared", [("a ^ b", 0), ("(a ^ b) ^ c", 1),
                                            ("((a ^ b) ^ c) ^ d", 2), ("(a & b) | (a & b)", 1)])
 def test_shared_subformulas_are_factored(text, n_shared):
@@ -126,7 +115,7 @@ def test_one_input_per_variable(text):
 @pytest.mark.parametrize("text", ["a", "~a", "a & b", "a | ~b", "a ^ b", "(a | b) & (c | d)",
                                   "a -> (b <-> c)", "(a & 1) | 0", "(a & b) | ~c",
                                   "(a | b) & (~a | c)", "(a ^ b) ^ c",
-                                  "((a & b) ^ c) | ((a & b) & d)"])
+                                  "((a & b) ^ c) | ((a & b) & d)", "a ^ (b | c)"])
 def test_circuits_fold_correctly(text):
     circ = OrigamiCircuit(text)
     for vals in itertools.product((False, True), repeat=len(circ.variables)):
@@ -134,6 +123,16 @@ def test_circuits_fold_correctly(text):
         r = circ.fold(env)
         assert r.output == r.expected
         assert r.output_forced
+
+
+def test_bus_twists():
+    # a feeds two leaves: a bus with an entry twist, a tap per leaf and one turn
+    # between them (4). b and c are used once: no bus, their inputs go straight down.
+    # Plus each leaf's own twist (4) and one under each inner gate (2).
+    circ = OrigamiCircuit("(a & b) | (a & c)")
+    twists = [p for p in circ.layout.gadgets if p.gadget.name == "TRI"]
+    assert len(twists) == 4 + 4 + 2
+    assert all(port.direction == -1j for port, _ in circ.layout.inputs)  # all from the top
 
 
 def test_outputs_files():
@@ -154,3 +153,30 @@ def test_svg_is_valid_xml_and_pdf(tmp_path):
     from origami_logic.render import svg_to_pdf
     svg_to_pdf(svg, str(tmp_path / "x.pdf"))
     assert (tmp_path / "x.pdf").read_bytes().startswith(b"%PDF")
+
+
+# --- drawing styles -----------------------------------------------------------------
+
+def test_every_style_draws_valid_svg():
+    import xml.etree.ElementTree as ET
+    from origami_logic.render import ROLES, STYLES
+    circ = OrigamiCircuit("(a & b) | (a & c)")
+    env = {"a": True, "b": False, "c": True}
+    r = circ.fold(env)
+    for name, style in STYLES.items():
+        assert set(style.lines) == set(ROLES), name  # every crease role is styled
+        for svg in (circ.svg(style=name), circ.svg(r, env, style=name)):
+            ET.fromstring(svg)
+
+
+def test_custom_renderer():
+    from dataclasses import replace
+    from origami_logic.render import DEFAULT, SvgRenderer
+
+    class NoPorts(SvgRenderer):
+        def port(self, p):
+            return []
+
+    circ = OrigamiCircuit("a & b")
+    svg = circ.svg(style=replace(DEFAULT, name="noports", renderer=NoPorts))
+    assert "<text" not in svg and "<line" in svg

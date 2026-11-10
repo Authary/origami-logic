@@ -164,7 +164,6 @@ def to_gate_tree(e: Expr) -> Expr:
     raise ValueError(e.op)
 
 
-DE_MORGAN = {"AND": "OR", "OR": "AND", "NAND": "NOR", "NOR": "NAND"}
 
 
 def leaf_names(e: Expr) -> list[str]:
@@ -174,20 +173,6 @@ def leaf_names(e: Expr) -> list[str]:
     if isinstance(e, Const):
         return ["TRUE" if e.value else "FALSE"]
     return leaf_names(e.left) + leaf_names(e.right)
-
-
-def de_morgan_dual(t: Expr) -> Expr:
-    """Same shape with AND<->OR and NAND<->NOR: computes not t(not x)."""
-    if isinstance(t, Op):
-        return Op(DE_MORGAN[t.op], de_morgan_dual(t.left), de_morgan_dual(t.right))
-    return t
-
-
-def on_negated_leaves(t: Op) -> Op:
-    """Gate tree of the same shape computing t when each leaf wire carries the
-    negation of its leaf: the De Morgan dual with its root gate negated."""
-    d = de_morgan_dual(t)
-    return Op(NEGATED[d.op], d.left, d.right)
 
 
 def factor_shared(t: Expr) -> tuple[list[Op], Expr]:

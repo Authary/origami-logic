@@ -8,8 +8,9 @@ Every value travels downward. For each tree node:
 
 Since the gate inputs arrive negated, a node computing op(A, B) uses the gate
 DUAL[op] on (not A, not B). If no variable is repeated, each leaf is its own input
-wire entering from the top edge. Otherwise every variable gets one input wire, a
-*bus* above the circuit that twists copy down to its leaves (see _fan_out).
+wire entering from the top edge. Otherwise every variable gets one input wire, also
+from the top edge, and those used several times feed a *bus* above the circuit that
+twists copy down to their leaves (see _staircase).
 
 The unused copy made by each twist is a *junk* wire, sent to the paper edge.
 Placement uses the lattice coordinates X = s = y + c/2 and Y = k = y - c/2 (c is
@@ -184,9 +185,9 @@ class Layout:
 def layout(stages: list[Expr], fanout: bool = False) -> Layout:
     """Without `fanout`, `stages` is a single gate tree whose leaves are all
     distinct, each its own input wire. With `fanout`, each variable (or constant)
-    has a single input wire, copied by twists to all its leaves, which receive the
-    *negated* value; `stages[i]` for i < last computes the negation of the shared
-    signal "@i" (used as a leaf by later stages) and the last stage is the output."""
+    has a single input wire, copied by twists to all its leaves; `stages[i]` for
+    i < last computes the shared signal "@i" (used as a leaf by later stages) and the
+    last stage is the output. All inputs enter from the top edge."""
     tree = stages[-1]
     if isinstance(tree, (Var, Const)):
         return _single_wire(tree)
@@ -341,7 +342,9 @@ def _route(start: complex, d: complex, r_start: float, wires: list[Wire],
     p, cuts = start, ((start, r_start),)
     for _ in range(1000):
         t_end = _ray_exit(p, d, paper) if stop_x is None else (stop_x - p.real) / d.real
-        hit, t_hit = None, t_end - (0 if stop_x is None else 1e-6)
+        # to the edge: also look a little beyond it, where the mountains cross outside
+        # the paper but the valleys may still cross inside (refused just below)
+        hit, t_hit = None, t_end + (4 * WIRE_SPACING if stop_x is None else -1e-6)
         for w in wires:
             for a, b in w.visible():
                 e = b - a
@@ -368,6 +371,8 @@ def _route(start: complex, d: complex, r_start: float, wires: list[Wire],
             return p
         x = p + t_hit * d
         rx = INTERSECTOR_RADIUS
+        if paper is not None and stop_x is None and _edge_distance(x, paper) < rx + 1.0:
+            raise LayoutError(f"no room for an intersector at {x:.2f} (paper edge)")
         _check_room(x, rx, [w for w in wires if w is not hit], gadgets)
         gx = _intersector_for(x, hit.end - hit.start, d)
         gadgets.append(Placed(gx, rx))
@@ -377,6 +382,13 @@ def _route(start: complex, d: complex, r_start: float, wires: list[Wire],
         p = out.point - dot(out.point - x, d) * d
         cuts = ((x, rx),)
     raise LayoutError("wire routing did not terminate")
+
+
+def _edge_distance(z: complex, paper: ConvexPaper) -> float:
+    """Distance from z (inside) to the boundary of the paper (corners counter-clockwise)."""
+    n = len(paper.corners)
+    return min(cross(b - a, z - a) / abs(b - a)
+               for a, b in ((paper.corners[i], paper.corners[(i + 1) % n]) for i in range(n)))
 
 
 def _check_room(z: complex, r: float, wires: list[Wire], gadgets: list[Placed]) -> None:
@@ -413,12 +425,19 @@ def _staircase(subs: list[Sub], prm: Params) -> Layout:
     lines of constant X, at height X - c/2 over column c. Where a bus meets the
     column of one of its leaves, a twist pointing up sends a copy straight down to
     the leaf and another one up-right; a twist pointing down a few lines further
-    turns the latter back to 330 degrees. Each twist negates, so leaves receive the
-    negated value and the bus keeps the original. The spare output of each turn is
-    a junk wire going straight up to the top edge, and after its last tap the bus
-    runs on, unused, to the right edge.
+    turns the latter back to 330 degrees. A bus starts at a twist (an entry twist for
+    a variable, whose input comes straight down from the top edge, or the twist under
+    a stage's output), so it carries the negated signal; each tap negates again, so
+    leaves receive the signal itself and the trees need no rewriting. The spare
+    output of each turn is a junk wire going straight up to the top edge. The last tap needs no turn: its
+    up-right output is itself the junk wire (turned up only where it cannot get
+    through), so a variable used once costs one twist on its bus.
 
-    Variables enter on buses from the left edge, stacked at the top. The
+    The buses of variables are stacked at the top, their entry twists left of every
+    stage, each lower bus entering further right: an input wire only crosses the
+    buses above it, and the down-left output of an entry twist (junk) reaches the
+    left edge without crossing anything. A variable used once has no bus: its input
+    comes straight down from the top edge to its leaf, crossing the buses. The
     stages are placed left to right, each below every line routed so far, which
     makes a staircase: stage i, below the buses that feed it, sends its output
     through a twist into the bus of "@i", which goes down-right over the later
@@ -445,8 +464,19 @@ def _staircase(subs: list[Sub], prm: Params) -> Layout:
     for taps in groups.values():
         taps.sort()
     leaf_of = {name: subs[taps[0][1][0]].leaves[taps[0][1][1]][2] for name, taps in groups.items()}
-    c_left = math.floor(min(min(X - Y - _radius(k) / COL for k, X, Y in nd) + a
-                            for nd, a in zip(nodes, offs))) - 6
+    variables = sorted((nm for nm in groups if not nm.startswith("@")), key=lambda nm: groups[nm][-1][0])
+    c_min = math.floor(min(min(X - Y - _radius(k) / COL for k, X, Y in nd) + a
+                           for nd, a in zip(nodes, offs)))
+    # entry twists of the variables' buses: left of every stage, each lower bus
+    # entering further right, so that an input wire only crosses the buses above it
+    # and an entry's junk reaches the left edge without crossing anything
+    # A variable used once needs no bus: its input wire comes straight down from
+    # the top edge to its leaf.
+    direct = {nm for nm in variables if len(groups[nm]) == 1}
+    variables = [nm for nm in variables if nm not in direct]
+    step = 2 * prm.delta
+    entry = {nm: c_min - 4 - step * (len(variables) - 1 - k) for k, nm in enumerate(variables)}
+    c_left = min([c_min - 6] + [e - 4 for e in entry.values()])
     # Wires going up drift right at each crossing, so routing uses a sheet wider on
     # the right (and, until the end, with no top or bottom); the final paper is cut
     # to the gadgets actually placed.
@@ -458,6 +488,10 @@ def _staircase(subs: list[Sub], prm: Params) -> Layout:
     floor: dict[int, float] = {}  # lowest line routed so far, per column
     copies: dict[tuple[int, int], int] = {}  # leaf (stage, index) -> index of its copy in W
     band_junk: list[tuple[complex, complex]] = []
+    entry_junk: list[complex] = []  # down-left outputs of the entry twists
+    bus_entries: list[tuple[str, complex]] = []  # entry twist of each variable's bus
+    # input wires going straight down: (variable, start of their last, topmost piece)
+    input_wires: list[tuple[str, complex]] = []
     highest = -math.inf
 
     def commit(prof):
@@ -470,16 +504,18 @@ def _staircase(subs: list[Sub], prm: Params) -> Layout:
     def gap_to_floor(prof):
         return min((floor[c] - hi for c, (_, hi) in prof.items() if c in floor), default=math.inf)
 
-    # input buses
-    inputs = []
-    variables = sorted((nm for nm in groups if not nm.startswith("@")), key=lambda nm: groups[nm][-1][0])
+    # input buses: each input comes straight down from the top edge into a twist,
+    # whose down-right output is the bus (carrying the negated input)
     X = 0
     for name in variables:
         for _ in range(20):
             Wt, Gt = list(W), list(Gs)
-            start = plane(X, X - (c_left - 2))  # outside the paper, clipped later
+            start = plane(X, X - entry[name])
             try:
-                bus, jt, cp = _route_bus(start, 0.0, groups[name], Wt, Gt, prm, sketch)
+                _check_room(start, TWIST_RADIUS, Wt, Gt)
+                Gt.append(Placed(G.triangle_twist().transformed(rotate=180, translate=start),
+                                 TWIST_RADIUS))
+                bus, jt, cp = _route_bus(start, TWIST_RADIUS, groups[name], Wt, Gt, prm, sketch)
             except LayoutError:  # usually: too close to the buses above
                 X -= 2
                 continue
@@ -494,9 +530,8 @@ def _staircase(subs: list[Sub], prm: Params) -> Layout:
         copies.update(cp)
         band_junk += jt
         commit(prof)
-        d = unit(330)
-        x_port = c_left * COL + 1.0  # both valleys of the port inside the paper
-        inputs.append((Port(name, start + (x_port - start.real) / d.real * d, d, "in"), leaf_of[name]))
+        entry_junk.append(start)
+        bus_entries.append((name, start))
         X -= prm.sep
 
     # stages, left to right, each below everything routed before it
@@ -518,12 +553,16 @@ def _staircase(subs: list[Sub], prm: Params) -> Layout:
             _, g, w, centres = _parts(sub, X0, Y0, not last)
             Gt += g
             Wt += w
-            for j, (X, Y, _) in enumerate(sub.leaves):  # copies end at their leaf
-                z, old = plane(X + X0, Y + Y0), Wt[copies[i, j]]
-                Wt[copies[i, j]] = Wire(old.start, z, old.cuts + ((z, TWIST_RADIUS),))
-            if last:
-                break
+            for j, (X, Y, leaf) in enumerate(sub.leaves):  # copies end at their leaf
+                if _leaf_name(leaf) not in direct:
+                    z, old = plane(X + X0, Y + Y0), Wt[copies[i, j]]
+                    Wt[copies[i, j]] = Wire(old.start, z, old.cuts + ((z, TWIST_RADIUS),))
             try:
+                ins = [(_leaf_name(leaf), _route(plane(X + X0, Y + Y0), 1j, TWIST_RADIUS, Wt, Gt,
+                                                 paper=sketch))
+                       for X, Y, leaf in sub.leaves if _leaf_name(leaf) in direct]
+                if last:
+                    break
                 first = len(Wt)
                 for X, Y, _ in sub.down_rays:
                     _route(plane(X + X0, Y + Y0), unit(330), TWIST_RADIUS, Wt, Gt, paper=sketch)
@@ -541,6 +580,7 @@ def _staircase(subs: list[Sub], prm: Params) -> Layout:
         else:
             raise LayoutError(f"cannot place stage {i} below the lines above it")
         W, Gs = Wt, Gt
+        input_wires += ins
         left_rays += [plane(X + X0, Y + Y0) for X, Y, _ in sub.left_rays]
         if not last:
             left_rays.append(plane(X0, Y0))  # down-left copy of the root twist
@@ -552,13 +592,25 @@ def _staircase(subs: list[Sub], prm: Params) -> Layout:
             down_rays = [plane(X + X0, Y + Y0) for X, Y, _ in sub.down_rays]
 
     top = highest + TOP_MARGIN + 2
-    sheet = ConvexPaper.rectangle(c_left * COL, bottom, wide, top)
-    # down-right junk first, so that down-left junk is the wire shifted at junk crossings
-    for rays, d in ((down_rays, unit(330)), (left_rays, unit(210))):
-        for z in rays:
-            _route(z, d, TWIST_RADIUS, W, Gs, paper=sheet)
-    for z, d in band_junk:
-        _route(z, d, TWIST_RADIUS, W, Gs, paper=sheet)
+    for _ in range(10):
+        try:
+            W1, G1 = _route_junk(W, Gs, down_rays, left_rays + entry_junk, band_junk, prm,
+                                 ConvexPaper.rectangle(c_left * COL, bottom, wide, top))
+            # input wires of the buses, from the top edge down to their entry twist
+            # (they cross the buses above, taking the shift)
+            ends = []
+            for name, z in bus_entries:
+                ends.append((name, _route(z, 1j, TWIST_RADIUS, W1, G1,
+                                          paper=ConvexPaper.rectangle(c_left * COL, bottom, wide, top))))
+            break
+        except LayoutError as err:  # usually: an intersector too close to the top edge
+            last_err = err
+            top += prm.sep
+    else:
+        raise last_err
+    W, Gs = W1, G1
+    inputs = [(Port(name, complex(p.real, top - 0.4), -1j, "in"), leaf_of[name])
+              for name, p in sorted(input_wires + ends, key=lambda e: e[1].real)]
     x_right = max(g.gadget.center.real + g.radius for g in Gs) + 3.0
     if x_right > wide - 10:
         raise LayoutError("wires drift too far right")
@@ -566,12 +618,44 @@ def _staircase(subs: list[Sub], prm: Params) -> Layout:
     return _finish(W, Gs, paper, inputs, output)
 
 
+def _route_junk(W: list[Wire], Gs: list[Placed], down_rays, left_rays, band_junk,
+                prm: Params, sheet: ConvexPaper) -> tuple[list[Wire], list[Placed]]:
+    """Route every junk wire of the staircase to the edge of `sheet`."""
+    W, Gs = list(W), list(Gs)
+    # down-right junk first, so that down-left junk is the wire shifted at junk crossings
+    for rays, d in ((down_rays, unit(330)), (left_rays, unit(210))):
+        for z in rays:
+            _route(z, d, TWIST_RADIUS, W, Gs, paper=sheet)
+    for z, d in band_junk:
+        if d == 1j:
+            _route(z, d, TWIST_RADIUS, W, Gs, paper=sheet)
+    # Spare output of the last tap of each bus: straight up-right if it gets through,
+    # otherwise turned up by a twist a few columns on. Right to left, so that the
+    # vertical junk of such a turn only crosses up-right junk routed after it.
+    for z, d in sorted((j for j in band_junk if j[1] != 1j), key=lambda j: -j[0].real):
+        Wt, Gt = list(W), list(Gs)
+        try:
+            _route(z, d, TWIST_RADIUS, Wt, Gt, paper=sheet)
+        except LayoutError:
+            Wt, Gt = list(W), list(Gs)
+            p = _route(z, d, TWIST_RADIUS, Wt, Gt,
+                       stop_x=z.real + prm.delta * COL, r_stop=TWIST_RADIUS)
+            _check_room(p, TWIST_RADIUS, Wt[:-1], Gt)
+            Gt.append(Placed(G.triangle_twist().transformed(rotate=180, translate=p),
+                             TWIST_RADIUS))
+            _route(p, unit(330), TWIST_RADIUS, Wt, Gt, paper=sheet)
+            _route(p, 1j, TWIST_RADIUS, Wt, Gt, paper=sheet)
+        W, Gs = Wt, Gt
+    return W, Gs
+
+
 def _route_bus(start: complex, r: float, taps: list[tuple[int, tuple[int, int]]],
                wires: list[Wire], gadgets: list[Placed], prm: Params, sketch: ConvexPaper):
     """Route a bus (see _staircase) from `start` (on a gadget of radius r) over
     the columns of `taps`. Each copy going down is left unfinished (very long),
     to be cut at its leaf when that stage is placed. Returns the bus's own wires
-    (for the spacing check), its junk rays and {leaf key: index of its copy}."""
+    (for the spacing check), its junk rays (routed later, see _route_junk) and
+    {leaf key: index of its copy}."""
     d = unit(330)
     first = len(wires)
     copies = {}
@@ -583,6 +667,10 @@ def _route_bus(start: complex, r: float, taps: list[tuple[int, tuple[int, int]]]
         gadgets.append(Placed(G.triangle_twist().transformed(translate=t), TWIST_RADIUS))
         wires.append(Wire(t, t - 1e5j, ((t, TWIST_RADIUS),)))  # copy going down to the leaf
         copies[key] = len(wires) - 1
+        if k == len(taps) - 1:
+            # last tap: no need to turn the bus back, its up-right output is junk
+            junk.append((t, unit(30)))
+            break
         p = _route(t, unit(30), TWIST_RADIUS, wires, gadgets,
                    stop_x=(c + prm.delta) * COL, r_stop=TWIST_RADIUS)
         _check_room(p, TWIST_RADIUS, wires[:-1], gadgets)
@@ -590,9 +678,6 @@ def _route_bus(start: complex, r: float, taps: list[tuple[int, tuple[int, int]]]
                               TWIST_RADIUS))
         junk.append((p, 1j))
         r = TWIST_RADIUS
-    # after the last tap the bus runs on, unused, to the right edge (a junk wire that
-    # only crosses the copies going down, like the buses themselves)
-    _route(p, d, r, wires, gadgets, paper=sketch)
     own = set(copies.values())
     return [w for i, w in enumerate(wires[first:], first) if i not in own], junk, copies
 

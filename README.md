@@ -27,7 +27,7 @@ constants `0 1 true false`.
 | `solver.py` | SAT model: which optional creases are active, given input wire values |
 | `formula.py` | parser and rewriting into an AND/OR/NAND/NOR tree |
 | `layout.py` | places the gadgets and routes the wires |
-| `render.py` | SVG and FOLD output |
+| `render.py` | drawing styles, SVG and FOLD output |
 
 Conventions (from the paper): wires are three consecutive lattice lines, a mandatory
 mountain between two optional valleys; a wire is TRUE iff the valley on the **left**
@@ -43,20 +43,39 @@ the paper edge through intersectors (the junk wire takes the intersector's shift
 Inputs and sharing: each variable has a single input wire, and each subformula
 used more than once (XOR, IFF and → are rewritten in terms of AND/OR/NAND, and
 their operands appear twice) is computed only once. If nothing is repeated, the
-leaves' wires simply enter from the top. Otherwise:
+leaves' wires simply enter from the top. Otherwise, all inputs still enter from
+the top edge, and:
 
-* each variable enters from the left edge on a *bus* running down-right; over each
+* a variable used once goes straight down to its leaf, crossing the buses;
+* a variable used several times enters a twist that starts its *bus*, running
+  down-right (the twist's other output is junk, sent to the left edge); over each
   of its leaves a pair of twists sends a copy straight down and turns the bus back
-  on course;
+  on course; the last leaf takes a single twist, whose up-right output is junk;
 * each shared subformula gets its own small circuit, whose output goes through a
   twist into a bus of its own, exactly like a variable;
 * the circuits form a staircase going down to the right (shared ones first, the
   output circuit last), each placed below every bus that feeds it.
 
-Twists negate, so leaves receive negated values; the gate trees are rewritten by
-De Morgan (AND↔OR, NAND↔NOR) to compensate. Copies crossing other buses go
+A bus starts at a twist and each tap is another twist, so leaves receive the value
+itself (two negations) and the gate trees need no rewriting. Copies crossing other buses go
 through intersectors, the bus taking the shift. `python -m origami_logic` prints
 which subformulas are computed once.
+
+## Drawing styles
+
+`--style NAME` picks how the SVG/PDF drawings look (`python -m origami_logic -h`
+lists them): `default` (colours), `mono` (black and white, for printing), `gadgets`
+(each gadget circled and named). Drawing is in three layers, in `render.py`:
+
+* a `Scene` (built by `OrigamiCircuit.scene`) holds *what* to draw: the paper,
+  each crease tagged with a role (`mandatory_mountain`, `optional_valley`,
+  `folded_valley`...), the ports with their values, and the gadgets;
+* a `Style` holds *how*: a line style per role (None hides it), colours, fonts,
+  label format, scale. A new style is usually `replace(DEFAULT, name=..., ...)`
+  added to `STYLES`, which makes it available on the command line;
+* an `SvgRenderer` has one method per element (`paper`, `crease`, `gadget`,
+  `port`...); for changes a style's parameters cannot express, subclass it and
+  set the style's `renderer`.
 
 ## What is verified, and what is not
 
