@@ -6,8 +6,8 @@ import pytest
 
 from origami_logic import gadgets as G
 from origami_logic.circuit import OrigamiCircuit
-from origami_logic.formula import (evaluate, on_negated_leaves, parse, to_gate_tree,
-                                   variables)
+from origami_logic.formula import (evaluate, factor_shared, on_negated_leaves, parse,
+                                   to_gate_tree, variables)
 from origami_logic.geometry import ConvexPaper
 from origami_logic.pattern import MOUNTAIN, VALLEY, build_arrangement
 from origami_logic.solver import FoldProblem
@@ -101,7 +101,21 @@ def test_negated_leaves_rewrite(text):
         assert evaluate(u, {k: not v for k, v in env.items()}) == evaluate(t, env)
 
 
-@pytest.mark.parametrize("text", ["~a", "(a & b) | ~c", "a ^ b", "(a & 1) | 1"])
+@pytest.mark.parametrize("text,n_shared", [("a ^ b", 0), ("(a ^ b) ^ c", 1),
+                                           ("((a ^ b) ^ c) ^ d", 2), ("(a & b) | (a & b)", 1)])
+def test_shared_subformulas_are_factored(text, n_shared):
+    t = to_gate_tree(parse(text))
+    shared, main = factor_shared(t)
+    assert len(shared) == n_shared
+    vs = variables(t)
+    for vals in itertools.product((False, True), repeat=len(vs)):
+        env = dict(zip(vs, vals))
+        for i, s in enumerate(shared):  # dependencies come first
+            env[f"@{i}"] = evaluate(s, env)
+        assert evaluate(main, env) == evaluate(t, env)
+
+
+@pytest.mark.parametrize("text", ["~a", "(a & b) | ~c", "a ^ b", "(a & 1) | 1", "(a ^ b) ^ c"])
 def test_one_input_per_variable(text):
     circ = OrigamiCircuit(text)
     names = [port.name for port, _ in circ.layout.inputs]
@@ -111,7 +125,8 @@ def test_one_input_per_variable(text):
 
 @pytest.mark.parametrize("text", ["a", "~a", "a & b", "a | ~b", "a ^ b", "(a | b) & (c | d)",
                                   "a -> (b <-> c)", "(a & 1) | 0", "(a & b) | ~c",
-                                  "(a | b) & (~a | c)"])
+                                  "(a | b) & (~a | c)", "(a ^ b) ^ c",
+                                  "((a & b) ^ c) | ((a & b) & d)"])
 def test_circuits_fold_correctly(text):
     circ = OrigamiCircuit(text)
     for vals in itertools.product((False, True), repeat=len(circ.variables)):

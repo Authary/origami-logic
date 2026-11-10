@@ -42,6 +42,10 @@ def main(argv=None) -> int:
     circ = OrigamiCircuit(args.formula)
     arr = circ.arrangement
     print(f"gate tree: {to_text(circ.tree)}")
+    for i, sub in enumerate(circ.shared):
+        print(f"  computed once: @{i} = {to_text(sub)}")
+    if circ.shared:
+        print(f"  output: {to_text(circ.main)}")
     print(f"pattern: {len(circ.layout.inputs)} input wires, {len(circ.layout.gadgets)} gadgets, "
           f"{len(arr.vertices)} vertices, {len(arr.edges)} creases")
     _write(args, "_pattern", circ.svg(), "all creases, optional ones in blue")

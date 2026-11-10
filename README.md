@@ -40,13 +40,23 @@ negated, `op(A, B)` is built with the dual gate (AND→NOR, OR→NAND, NAND→OR
 NOR→AND); `¬x` becomes `NAND(x, x)`. The unused twist copies are junk wires sent to
 the paper edge through intersectors (the junk wire takes the intersector's shift).
 
-Inputs: each variable has a single input wire. If no variable is repeated, the
-leaves' wires simply enter from the top. Otherwise each variable enters from the
-left edge on a *bus* running down-right above the circuit; over each of its leaves
-a pair of twists sends a copy straight down and turns the bus back on course.
-Twists negate, so the leaves receive negated values, and the gate tree is rewritten
-by De Morgan (AND↔OR, NAND↔NOR, root negated) to compensate. Copies crossing other
-buses go through intersectors, the bus taking the shift.
+Inputs and sharing: each variable has a single input wire, and each subformula
+used more than once (XOR, IFF and → are rewritten in terms of AND/OR/NAND, and
+their operands appear twice) is computed only once. If nothing is repeated, the
+leaves' wires simply enter from the top. Otherwise:
+
+* each variable enters from the left edge on a *bus* running down-right; over each
+  of its leaves a pair of twists sends a copy straight down and turns the bus back
+  on course;
+* each shared subformula gets its own small circuit, whose output goes through a
+  twist into a bus of its own, exactly like a variable;
+* the circuits form a staircase going down to the right (shared ones first, the
+  output circuit last), each placed below every bus that feeds it.
+
+Twists negate, so leaves receive negated values; the gate trees are rewritten by
+De Morgan (AND↔OR, NAND↔NOR) to compensate. Copies crossing other buses go
+through intersectors, the bus taking the shift. `python -m origami_logic` prints
+which subformulas are computed once.
 
 ## What is verified, and what is not
 

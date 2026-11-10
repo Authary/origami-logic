@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .formula import (Const, Expr, evaluate, leaf_names, on_negated_leaves, parse,
-                      to_gate_tree, variables)
+from .formula import (Const, Expr, de_morgan_dual, evaluate, factor_shared, leaf_names,
+                      on_negated_leaves, parse, to_gate_tree, variables)
 from .layout import Layout, layout
 from .pattern import Arrangement, build_arrangement
 from .render import to_fold, to_svg
@@ -28,10 +28,16 @@ class OrigamiCircuit:
         self.variables = variables(self.formula)
         # A variable used several times enters once and is copied by twists, which
         # deliver its negation to the leaves; the gates then work on negated leaves.
-        names = leaf_names(self.tree)
-        self.fanout = len(set(names)) < len(names)
-        self.gates: Expr = on_negated_leaves(self.tree) if self.fanout else self.tree
-        self.layout: Layout = layout(self.gates, fanout=self.fanout)
+        # A subformula used several times is computed once ("@i") and copied the
+        # same way: its circuit computes its negation (the twist then negates it).
+        self.shared, self.main = factor_shared(self.tree)
+        names = leaf_names(self.main)
+        self.fanout = bool(self.shared) or len(set(names)) < len(names)
+        if self.fanout:
+            self.stages = [de_morgan_dual(s) for s in self.shared] + [on_negated_leaves(self.main)]
+        else:
+            self.stages = [self.tree]
+        self.layout: Layout = layout(self.stages, fanout=self.fanout)
         self.arrangement: Arrangement = build_arrangement(self.layout.creases, self.layout.paper)
         self.problem = FoldProblem(self.arrangement)
         for placed in self.layout.gadgets:

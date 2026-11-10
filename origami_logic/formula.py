@@ -176,15 +176,50 @@ def leaf_names(e: Expr) -> list[str]:
     return leaf_names(e.left) + leaf_names(e.right)
 
 
+def de_morgan_dual(t: Expr) -> Expr:
+    """Same shape with AND<->OR and NAND<->NOR: computes not t(not x)."""
+    if isinstance(t, Op):
+        return Op(DE_MORGAN[t.op], de_morgan_dual(t.left), de_morgan_dual(t.right))
+    return t
+
+
 def on_negated_leaves(t: Op) -> Op:
     """Gate tree of the same shape computing t when each leaf wire carries the
-    negation of its leaf: not t(not x) is t with AND<->OR and NAND<->NOR swapped,
-    and the root gate is then negated."""
-    def dual(x: Expr) -> Expr:
-        return Op(DE_MORGAN[x.op], dual(x.left), dual(x.right)) if isinstance(x, Op) else x
-
-    d = dual(t)
+    negation of its leaf: the De Morgan dual with its root gate negated."""
+    d = de_morgan_dual(t)
     return Op(NEGATED[d.op], d.left, d.right)
+
+
+def factor_shared(t: Expr) -> tuple[list[Op], Expr]:
+    """Turn a gate tree into a DAG: every subtree occurring more than once is
+    computed once. Returns the shared subtrees, dependencies first, and the main
+    tree; in both, the i-th shared subtree is replaced by the leaf Var("@i")."""
+    count: dict[Op, int] = {}
+
+    def visit(n: Expr) -> None:
+        if isinstance(n, Op):
+            count[n] = count.get(n, 0) + 1
+            if count[n] == 1:
+                visit(n.left)
+                visit(n.right)
+
+    visit(t)
+    names: dict[Op, str] = {}
+    shared: list[Op] = []
+
+    def rebuild(n: Expr) -> Expr:
+        if not isinstance(n, Op):
+            return n
+        if n in names:
+            return Var(names[n])
+        new = Op(n.op, rebuild(n.left), rebuild(n.right))
+        if count[n] > 1:
+            names[n] = f"@{len(shared)}"
+            shared.append(new)
+            return Var(names[n])
+        return new
+
+    return shared, rebuild(t)
 
 
 def to_text(e: Expr) -> str:
