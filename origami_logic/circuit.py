@@ -1,0 +1,70 @@
+"""Formula -> crease pattern -> folded state for a given input assignment."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from .formula import Const, Expr, evaluate, parse, to_gate_tree, variables
+from .layout import Layout, layout
+from .pattern import Arrangement, build_arrangement
+from .render import to_fold, to_svg
+from .solver import FoldProblem, Solution
+
+
+@dataclass
+class FoldResult:
+    solution: Solution
+    output: bool | None
+    output_forced: bool  # no other flat-foldable assignment gives a different output
+    expected: bool
+
+
+class OrigamiCircuit:
+    def __init__(self, text: str):
+        self.text = text
+        self.formula: Expr = parse(text)
+        self.tree: Expr = to_gate_tree(self.formula)
+        self.variables = variables(self.formula)
+        self.layout: Layout = layout(self.tree)
+        self.arrangement: Arrangement = build_arrangement(self.layout.creases, self.layout.paper)
+        self.problem = FoldProblem(self.arrangement)
+        for placed in self.layout.gadgets:
+            g = placed.gadget
+            if g.name == "X60":
+                self.problem.require_equal(g.port("a_in"), g.port("a_out"))
+                self.problem.require_equal(g.port("b_in"), g.port("b_out"))
+        if self.problem.unsat_vertices:
+            pts = [self.arrangement.vertices[v] for v in self.problem.unsat_vertices[:5]]
+            raise RuntimeError(f"crease pattern has unfoldable vertices near {pts}")
+
+    def _input_values(self, env: dict[str, bool]):
+        vals = {}
+        for port, leaf in self.layout.inputs:
+            vals[port] = leaf.value if isinstance(leaf, Const) else env[leaf.name]
+        return vals
+
+    def fold(self, env: dict[str, bool]) -> FoldResult:
+        missing = set(self.variables) - set(env)
+        if missing:
+            raise ValueError(f"missing values for {sorted(missing)}")
+        inputs = self._input_values(env)
+        sol = self.problem.solve(inputs)
+        if sol is None:
+            raise RuntimeError("no flat-foldable assignment for these inputs")
+        outs = self.problem.output_values(inputs, [self.layout.output])
+        out = self.problem.read(sol, self.layout.output)
+        return FoldResult(sol, out, len(outs) == 1, evaluate(self.formula, env))
+
+    def svg(self, result: FoldResult | None = None, env: dict[str, bool] | None = None) -> str:
+        ports = []
+        for port, leaf in self.layout.inputs:
+            val = None
+            if env is not None:
+                val = leaf.value if isinstance(leaf, Const) else env[leaf.name]
+            ports.append((port, val))
+        ports.append((self.layout.output, result.output if result else None))
+        return to_svg(self.arrangement, self.layout.paper,
+                      result.solution.state if result else None, ports, title=self.text)
+
+    def fold_file(self, result: FoldResult) -> str:
+        return to_fold(self.arrangement, self.layout.paper, result.solution.state)

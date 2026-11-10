@@ -1,0 +1,174 @@
+"""Parsing Boolean formulas and rewriting them into AND/OR/NAND/NOR trees."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from lark import Lark, Transformer
+
+GRAMMAR = r"""
+?start: iff
+?iff: imp (("<->" | "<=>" | "↔" | "iff") imp)*         -> iff_chain
+?imp: or_ (("->" | "=>" | "→" | "implies") imp)?        -> imp_chain
+?or_: xor (("|" | "∨" | "or" | "+") xor)*               -> or_chain
+?xor: and_ (("^" | "⊕" | "xor") and_)*                  -> xor_chain
+?and_: nand_ (("&" | "∧" | "and" | "*") nand_)*          -> and_chain
+?nand_: unary (("nand" | "↑") unary)?                    -> nand_op
+      | unary "nor" unary                                -> nor_op
+?unary: ("~" | "!" | "¬" | "not" | "-") unary            -> neg
+      | atom
+?atom: "(" iff ")"
+     | CONST                                             -> const
+     | NAME                                              -> var
+CONST.2: /(?i:true|false)\b/ | "1" | "0" | "⊤" | "⊥"
+NAME: /[A-Za-z_][A-Za-z_0-9]*/
+%import common.WS
+%ignore WS
+"""
+
+
+@dataclass(frozen=True)
+class Var:
+    name: str
+
+
+@dataclass(frozen=True)
+class Const:
+    value: bool
+
+
+@dataclass(frozen=True)
+class Not:
+    arg: "Expr"
+
+
+@dataclass(frozen=True)
+class Op:
+    op: str  # AND, OR, NAND, NOR, XOR, IMP, IFF
+    left: "Expr"
+    right: "Expr"
+
+
+Expr = Var | Const | Not | Op
+
+
+class _Build(Transformer):
+    def var(self, items):
+        return Var(str(items[0]))
+
+    def const(self, items):
+        return Const(str(items[0]).lower() in ("true", "1", "⊤"))
+
+    def neg(self, items):
+        return Not(items[0])
+
+    def _chain(self, op, items, right_assoc=False):
+        if len(items) == 1:
+            return items[0]
+        if right_assoc:
+            out = items[-1]
+            for x in reversed(items[:-1]):
+                out = Op(op, x, out)
+            return out
+        out = items[0]
+        for x in items[1:]:
+            out = Op(op, out, x)
+        return out
+
+    def iff_chain(self, items):
+        return self._chain("IFF", items)
+
+    def imp_chain(self, items):
+        return self._chain("IMP", items, right_assoc=True)
+
+    def or_chain(self, items):
+        return self._chain("OR", items)
+
+    def xor_chain(self, items):
+        return self._chain("XOR", items)
+
+    def and_chain(self, items):
+        return self._chain("AND", items)
+
+    def nand_op(self, items):
+        return self._chain("NAND", items)
+
+    def nor_op(self, items):
+        return Op("NOR", items[0], items[1])
+
+
+_parser = Lark(GRAMMAR, parser="lalr")
+
+
+def parse(text: str) -> Expr:
+    return _Build().transform(_parser.parse(text))
+
+
+def variables(e: Expr) -> list[str]:
+    seen: dict[str, None] = {}
+
+    def walk(x):
+        if isinstance(x, Var):
+            seen.setdefault(x.name)
+        elif isinstance(x, Not):
+            walk(x.arg)
+        elif isinstance(x, Op):
+            walk(x.left)
+            walk(x.right)
+
+    walk(e)
+    return list(seen)
+
+
+def evaluate(e: Expr, env: dict[str, bool]) -> bool:
+    if isinstance(e, Var):
+        return env[e.name]
+    if isinstance(e, Const):
+        return e.value
+    if isinstance(e, Not):
+        return not evaluate(e.arg, env)
+    a, b = evaluate(e.left, env), evaluate(e.right, env)
+    return {"AND": a and b, "OR": a or b, "NAND": not (a and b), "NOR": not (a or b),
+            "XOR": a != b, "IMP": (not a) or b, "IFF": a == b}[e.op]
+
+
+NEGATED = {"AND": "NAND", "OR": "NOR", "NAND": "AND", "NOR": "OR"}
+
+
+def to_gate_tree(e: Expr) -> Expr:
+    """Rewrite into a tree whose internal nodes are AND/OR/NAND/NOR and whose leaves
+    are variables or constants (each leaf becomes its own input wire)."""
+    if isinstance(e, (Var, Const)):
+        return e
+    if isinstance(e, Not):
+        a = e.arg
+        if isinstance(a, Not):
+            return to_gate_tree(a.arg)
+        if isinstance(a, Const):
+            return Const(not a.value)
+        if isinstance(a, Var):
+            return Op("NAND", a, a)
+        t = to_gate_tree(a)
+        if isinstance(t, Op):
+            return Op(NEGATED[t.op], t.left, t.right)
+        return to_gate_tree(Not(t))
+    L, R = to_gate_tree(e.left), to_gate_tree(e.right)
+    if e.op in NEGATED:
+        return Op(e.op, L, R)
+    if e.op == "XOR":   # (a or b) and not (a and b)
+        return Op("AND", Op("OR", L, R), Op("NAND", L, R))
+    if e.op == "IFF":   # not ((a or b) and not (a and b))
+        return Op("NAND", Op("OR", L, R), Op("NAND", L, R))
+    if e.op == "IMP":   # not (a and not b)
+        return Op("NAND", L, to_gate_tree(Not(e.right)))
+    raise ValueError(e.op)
+
+
+def to_text(e: Expr) -> str:
+    if isinstance(e, Var):
+        return e.name
+    if isinstance(e, Const):
+        return "1" if e.value else "0"
+    if isinstance(e, Not):
+        return "¬" + to_text(e.arg)
+    return f"{e.op}({to_text(e.left)}, {to_text(e.right)})"

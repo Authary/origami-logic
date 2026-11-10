@@ -1,0 +1,20 @@
+[project]
+name = "origami-logic"
+version = "0.1.0"
+description = "Compile Boolean formulas into flat-origami crease patterns (Hull & Zakharevich gadgets)"
+requires-python = ">=3.10"
+dependencies = ["python-sat", "lark"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+pdf = ["cairosvg"]
+
+[project.scripts]
+origami-logic = "origami_logic.__main__:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["origami_logic"]

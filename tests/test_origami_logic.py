@@ -1,0 +1,121 @@
+import itertools
+import json
+import math
+
+import pytest
+
+from origami_logic import gadgets as G
+from origami_logic.circuit import OrigamiCircuit
+from origami_logic.formula import evaluate, parse, to_gate_tree, variables
+from origami_logic.geometry import ConvexPaper
+from origami_logic.pattern import MOUNTAIN, VALLEY, build_arrangement
+from origami_logic.solver import FoldProblem
+from origami_logic.vertex import vertex_foldable
+
+rad = math.radians
+
+
+# --- single vertex ---------------------------------------------------------------
+
+def test_straight_crease():
+    assert vertex_foldable([rad(0), rad(180)], [VALLEY, VALLEY])
+    assert not vertex_foldable([rad(0), rad(180)], [VALLEY, MOUNTAIN])
+
+
+def test_impossible_pi6_wedge():
+    # Figure 6 of the paper: Kawasaki and Maekawa hold but the pi/6 wedge is too narrow
+    dirs = [rad(270), rad(150), rad(120), rad(60)]
+    assert not vertex_foldable(dirs, [VALLEY, VALLEY, VALLEY, MOUNTAIN])
+    assert vertex_foldable(dirs, [VALLEY, MOUNTAIN, VALLEY, VALLEY])
+
+
+def test_degree4_kawasaki():
+    assert vertex_foldable([rad(a) for a in (0, 90, 180, 270)], [MOUNTAIN, MOUNTAIN, MOUNTAIN, VALLEY])
+    assert not vertex_foldable([rad(a) for a in (0, 80, 180, 270)], [MOUNTAIN, MOUNTAIN, MOUNTAIN, VALLEY])
+
+
+# --- gadgets in isolation ---------------------------------------------------------
+
+def _gadget_table(g, inputs, radius=2.8):
+    fp = FoldProblem(build_arrangement(g.creases, ConvexPaper.disk(radius)))
+    ins = [g.port(n) for n in inputs]
+    outs = [p for p in g.ports if p.name not in inputs]
+    table = {}
+    for vals in itertools.product((False, True), repeat=len(ins)):
+        table[vals] = fp.output_values(dict(zip(ins, vals)), outs)
+    return fp, table
+
+
+@pytest.mark.parametrize("name,fn", [
+    ("NOR", lambda a, b: not (a or b)), ("NAND", lambda a, b: not (a and b)),
+    ("OR", lambda a, b: a or b), ("AND", lambda a, b: a and b)])
+def test_logic_gates(name, fn):
+    fp, table = _gadget_table(G.ALL[name](), ["in_left", "in_right"])
+    for (a, b), outs in table.items():
+        assert outs == {(fn(a, b),)}
+        assert fp.count_solutions({G.ALL[name]().port("in_left"): a,
+                                   G.ALL[name]().port("in_right"): b}) == 1
+
+
+def test_triangle_twist_negates_and_duplicates():
+    _, table = _gadget_table(G.triangle_twist(), ["in"])
+    assert table == {(False,): {(True, True)}, (True,): {(False, False)}}
+
+
+def test_eater_accepts_everything():
+    _, table = _gadget_table(G.eater(), ["a", "b", "c"])
+    assert all(outs == {()} for outs in table.values())
+
+
+def test_intersector_needs_global_argument():
+    # Locally, a TRUE straight wire may come out either way: the paper excludes the
+    # spurious folding with a layer-ordering argument (Lemma 17).
+    _, table = _gadget_table(G.intersector60(), ["a_in", "b_in"], radius=3.3)
+    for (a, b), outs in table.items():
+        assert (a, b) in outs
+        assert all(o[1] == b for o in outs)
+
+
+# --- formulas ----------------------------------------------------------------------
+
+@pytest.mark.parametrize("text", [
+    "a & b | ~c", "a -> b -> c", "a <-> (b ^ c)", "~~a nand 1", "(a nor b) & true",
+])
+def test_gate_tree_preserves_semantics(text):
+    f = parse(text)
+    t = to_gate_tree(f)
+    vs = variables(f)
+    for vals in itertools.product((False, True), repeat=len(vs)):
+        env = dict(zip(vs, vals))
+        assert evaluate(f, env) == evaluate(t, env)
+
+
+@pytest.mark.parametrize("text", ["a", "~a", "a & b", "a | ~b", "a ^ b", "(a | b) & (c | d)",
+                                  "a -> (b <-> c)", "(a & 1) | 0"])
+def test_circuits_fold_correctly(text):
+    circ = OrigamiCircuit(text)
+    for vals in itertools.product((False, True), repeat=len(circ.variables)):
+        env = dict(zip(circ.variables, vals))
+        r = circ.fold(env)
+        assert r.output == r.expected
+        assert r.output_forced
+
+
+def test_outputs_files():
+    circ = OrigamiCircuit("a & ~b")
+    r = circ.fold({"a": True, "b": False})
+    assert circ.svg(r).startswith("<svg")
+    fold = json.loads(circ.fold_file(r))
+    assert set(fold["edges_assignment"]) <= {"M", "V", "B"}
+    assert len(fold["edges_vertices"]) == len(fold["edges_assignment"])
+
+
+def test_svg_is_valid_xml_and_pdf(tmp_path):
+    import xml.etree.ElementTree as ET
+    circ = OrigamiCircuit("(a & b) | ~c")
+    svg = circ.svg(circ.fold({"a": True, "b": False, "c": True}), {"a": True, "b": False, "c": True})
+    ET.fromstring(svg)
+    pytest.importorskip("cairosvg")
+    from origami_logic.render import svg_to_pdf
+    svg_to_pdf(svg, str(tmp_path / "x.pdf"))
+    assert (tmp_path / "x.pdf").read_bytes().startswith(b"%PDF")
