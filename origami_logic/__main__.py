@@ -1,4 +1,5 @@
-"""Command line: python -m origami_logic "(a & b) | ~c" a=1 b=0 c=1 -o out"""
+"""Command line: python -m origami_logic "(a & b) | ~c" a=1 b=0 c=1 -o out
+or, from a formal context: python -m origami_logic --cxt context.cxt [attr ...] -o out"""
 
 from __future__ import annotations
 
@@ -7,6 +8,7 @@ import itertools
 import sys
 
 from .circuit import OrigamiCircuit
+from . import fca
 from .formula import to_text
 from .render import STYLES, svg_to_pdf
 
@@ -29,10 +31,35 @@ def _write(args, suffix: str, svg: str, what: str) -> None:
     print(f"wrote {' and '.join(names)} ({what})")
 
 
+def _formula_from_context(path: str) -> str:
+    ctx = fca.read_cxt(path)
+    names = fca.identifiers(ctx.attributes)
+    print(f"context{' ' + repr(ctx.name) if ctx.name else ''}: "
+          f"{len(ctx.objects)} objects, {len(ctx.attributes)} attributes")
+    renamed = [f"{m} = {v}" for m, v in zip(ctx.attributes, names) if m != v]
+    if renamed:
+        print("  formula variables: " + "; ".join(renamed))
+    basis = fca.proper_premise_basis(ctx)
+    print(f"proper-premise basis: {len(basis)} implications")
+    for imp in basis:
+        print("  " + fca.format_implication(ctx, imp))
+    formula = fca.basis_formula(ctx, basis, names)
+    print(f"formula (true exactly on the intents): {formula}")
+    return formula, {**{v: v for v in names}, **dict(zip(ctx.attributes, names))}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="origami_logic", description=__doc__)
-    ap.add_argument("formula")
-    ap.add_argument("assignment", nargs="*", help="name=0/1 for each variable")
+    ap.add_argument("formula", nargs="?",
+                    help="Boolean formula (omitted with --cxt)")
+    ap.add_argument("assignment", nargs="*",
+                    help="name=0/1 for each variable; a bare name means name=1. With --cxt, "
+                         "the attributes not given are 0")
+    ap.add_argument("--cxt", metavar="FILE",
+                    help="formal context (Burmeister .cxt): compute its proper-premise "
+                         "implication basis and fold the formula whose models are its intents")
+    ap.add_argument("--basis-only", action="store_true",
+                    help="with --cxt: print the basis and the formula, draw nothing")
     ap.add_argument("-o", "--out", default="circuit", help="output file prefix")
     ap.add_argument("--pdf", action="store_true", help="also write PDF versions of the SVGs")
     ap.add_argument("--style", default="default", choices=list(STYLES),
@@ -41,6 +68,15 @@ def main(argv=None) -> int:
     ap.add_argument("--check-all", action="store_true",
                     help="fold every input combination and compare with the formula")
     args = ap.parse_args(argv)
+
+    if args.cxt:
+        if args.formula is not None:
+            args.assignment.insert(0, args.formula)
+        args.formula, attr_vars = _formula_from_context(args.cxt)
+        if args.basis_only:
+            return 0
+    elif args.formula is None:
+        ap.error("a formula, or --cxt FILE, is required")
 
     circ = OrigamiCircuit(args.formula)
     arr = circ.arrangement
@@ -66,10 +102,14 @@ def main(argv=None) -> int:
         print("all input combinations fold correctly" if ok else "MISMATCHES FOUND")
 
     if args.assignment:
-        env = {}
+        env = dict.fromkeys(circ.variables, False) if args.cxt else {}
         for a in args.assignment:
-            k, _, v = a.partition("=")
-            env[k] = _bool(v)
+            k, eq, v = a.partition("=")
+            if args.cxt:
+                if k not in attr_vars:
+                    ap.error(f"unknown attribute {k!r}")
+                k = attr_vars[k]
+            env[k] = _bool(v) if eq else True
         r = circ.fold(env)
         print(f"output wire: {r.output} (formula: {r.expected}); "
               f"{'forced by the crease pattern' if r.output_forced else 'NOT forced'}")

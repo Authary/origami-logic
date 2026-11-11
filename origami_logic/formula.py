@@ -159,8 +159,12 @@ def to_gate_tree(e: Expr) -> Expr:
         return Op("AND", Op("OR", L, R), Op("NAND", L, R))
     if e.op == "IFF":   # not ((a or b) and not (a and b))
         return Op("NAND", Op("OR", L, R), Op("NAND", L, R))
-    if e.op == "IMP":   # not (a and not b)
-        return Op("NAND", L, to_gate_tree(Not(e.right)))
+    if e.op == "IMP":
+        # Negating a gate is free (its dual), negating a variable costs a NAND(x, x):
+        # negate whichever side is a gate.
+        if isinstance(R, Op) or not isinstance(L, Op):   # not (a and not b)
+            return Op("NAND", L, to_gate_tree(Not(e.right)))
+        return Op("OR", to_gate_tree(Not(e.left)), R)    # not a or b
     raise ValueError(e.op)
 
 

@@ -14,6 +14,12 @@ Outputs `out_pattern.svg` (all creases; optional ones in blue), `out_folded.svg`
 `out_folded.fold` (FOLD format, for Origami Simulator / Flat-Folder). Add `--pdf` to
 also get vector PDFs of both drawings (needs `pip install cairosvg`).
 
+From a formal context instead of a formula (see [Formal contexts](#formal-contexts)):
+
+```
+python -m origami_logic --cxt examples/numbers.cxt even prime -o out
+```
+
 Syntax: `~ ! ¬ not`, `& ∧ and`, `| ∨ or`, `^ ⊕ xor`, `-> →`, `<-> ↔`, `nand`, `nor`,
 constants `0 1 true false`.
 
@@ -26,6 +32,7 @@ constants `0 1 true false`.
 | `vertex.py` | single-vertex flat-foldability: Kawasaki, Maekawa, crimps (big-little-big) |
 | `solver.py` | SAT model: which optional creases are active, given input wire values |
 | `formula.py` | parser and rewriting into an AND/OR/NAND/NOR tree |
+| `fca.py` | formal contexts (.cxt), proper-premise implication basis, basis → formula |
 | `layout.py` | places the gadgets and routes the wires |
 | `render.py` | drawing styles, SVG and FOLD output |
 
@@ -60,6 +67,34 @@ A bus starts at a twist and each tap is another twist, so leaves receive the val
 itself (two negations) and the gate trees need no rewriting. Copies crossing other buses go
 through intersectors, the bus taking the shift. `python -m origami_logic` prints
 which subformulas are computed once.
+
+## Formal contexts
+
+`--cxt FILE` reads a formal context in Burmeister's `.cxt` format (ConExp,
+conexp-clj, ToscanaJ...): `B`, an optional name line, the numbers of objects and
+attributes, a blank line, the object names, the attribute names, then one row per
+object with `X` for incidence and `.` otherwise (`examples/numbers.cxt`).
+
+1. **Implications**: the *proper-premise basis* {A → A• | A• ≠ ∅}, where
+   A• = A'' \ (A ∪ ⋃_{a∈A} (A\{a})''). It is complete (its models are exactly the
+   intents) and direct (one pass closes a set). Computed as in Ryssel, Distel &
+   Borchmann (2014): the proper premises of an attribute m are the minimal
+   transversals of {M \ (g' ∪ {m}) : g ↙ m}, found with Berge's algorithm.
+2. **Formula**: the conjunction of the implications, `(a1 & a2) -> (b1 & b2)`
+   (balanced conjunctions; an empty premise gives just the conclusion, an empty
+   basis gives `1`). Its models are exactly the intents of the context, so the
+   origami's output wire says whether the input attribute set is closed.
+   Attribute names are turned into identifiers (accents dropped, other characters
+   to `_`, keywords suffixed); the mapping is printed.
+3. **Origami**: as for any formula. Inputs can be given as attribute names (bare
+   names mean 1, the attributes not given are 0); `--basis-only` stops after
+   printing the basis and the formula.
+
+`A -> B` is compiled as `OR(¬A, B)` when A is a gate and B a variable (negating a
+gate is free, its dual; negating a variable costs a NAND), `NAND(A, ¬B)` otherwise.
+
+Tests check the basis against the definition of A• and its completeness on random
+contexts, and that the formula's models are the intents.
 
 ## Drawing styles
 
