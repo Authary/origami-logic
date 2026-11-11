@@ -180,3 +180,53 @@ def test_custom_renderer():
     circ = OrigamiCircuit("a & b")
     svg = circ.svg(style=replace(DEFAULT, name="noports", renderer=NoPorts))
     assert "<text" not in svg and "<line" in svg
+
+
+@pytest.mark.parametrize("text", ["a & b", "(a & b) | ~c", "(a ^ b) ^ c", "a -> (b <-> c)"])
+def test_signal_sources(text):
+    # every routed wire is traced back to a gate or an input; the output wire
+    # comes from the last gate, and junk never reaches a gate
+    circ = OrigamiCircuit(text)
+    sigs = circ.layout.signals
+    assert sigs and all(s.source in ("input", "NOR", "NAND", "OR", "AND") for s in sigs)
+    out = circ.layout.output.point
+    last = [s for s in sigs if any(abs(b.real - out.real) < 1e-6 and b.imag < out.imag
+                                   for _, b in s.pieces)]
+    assert last and last[0].source != "input" and not last[0].junk
+
+
+def test_buses_style_colours_wires():
+    from origami_logic.render import PASTELS
+    circ = OrigamiCircuit("(a & b) | (a & c)")
+    svg = circ.svg(style="buses")
+    assert PASTELS["input"] in svg and PASTELS["NOR"] in svg and "junk" in svg
+
+
+@pytest.mark.parametrize("text", ["(a & b) | (a & c)", "(a ^ b) ^ c"])
+def test_junk_mask(text):
+    # useful wires are never hidden; the middle of a junk wire's mountain is, unless
+    # it lies on a useful wire or in a gadget that is kept
+    circ = OrigamiCircuit(text)
+    mask = circ.junk_mask
+    hidden = 0
+    for s in circ.layout.signals:
+        for a, b in s.pieces:
+            if abs(b - a) < 6:
+                continue
+            m, d = (a + b) / 2, (b - a) / abs(b - a)
+            if s.junk:
+                hidden += mask.on_junk(m - 0.1 * d, m + 0.1 * d)
+            else:
+                assert not mask.on_junk(m - 0.1 * d, m + 0.1 * d)
+    assert hidden > 0
+    scene = circ.scene()
+    assert any(c.junk for c in scene.creases) and not all(c.junk for c in scene.creases)
+
+
+def test_hide_junk_draws_less():
+    from dataclasses import replace
+    from origami_logic.render import BUSES
+    circ = OrigamiCircuit("(a & b) | (a & c)")
+    full = circ.svg(style=BUSES)
+    clean = circ.svg(style=replace(BUSES, hide_junk=True))
+    assert clean.count("<line") < full.count("<line") and BUSES.junk_color not in clean

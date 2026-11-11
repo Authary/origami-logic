@@ -3,7 +3,8 @@
 Drawing is split in three layers, so that new looks need no change to the rest:
 
 * a `Scene` says *what* to draw: the paper, every crease tagged with its role
-  (see `ROLES`), the input/output ports with their values, and the gadgets;
+  (see `ROLES`), the input/output ports with their values, the gadgets, and the
+  signals (each routed wire with the gate its value comes from);
 * a `Style` says *how*: line style per crease role (None hides the role), colours,
   fonts, label format, scale. Variants are usually `dataclasses.replace(DEFAULT,
   ...)`; register them in `STYLES` to make them available as `--style name`;
@@ -44,6 +45,7 @@ class SceneCrease:
     b: complex
     role: str
     mv: int  # MOUNTAIN or VALLEY (for OPTIONAL_EITHER: MOUNTAIN)
+    junk: bool = False  # belongs only to junk wires (see layout.JunkMask)
 
 
 @dataclass(frozen=True)
@@ -57,6 +59,14 @@ class SceneGadget:
     name: str  # "NOR", "TRI", "X60"... (see gadgets.ALL)
     center: complex
     radius: float  # its creases lie within this disk
+    junk: bool = False  # an intersector that only serves junk wires
+
+
+@dataclass(frozen=True)
+class SceneSignal:
+    pieces: tuple[tuple[complex, complex], ...]  # the wire's mountain line, centre to centre
+    source: str | None  # "NOR", "NAND", "OR", "AND" or "input" (see layout.Signal)
+    junk: bool
 
 
 @dataclass
@@ -65,13 +75,16 @@ class Scene:
     creases: list[SceneCrease]
     ports: list[ScenePort] = field(default_factory=list)
     gadgets: list[SceneGadget] = field(default_factory=list)
+    signals: list[SceneSignal] = field(default_factory=list)
     title: str = ""
     folded: bool = False  # True: a folding for given inputs, False: the generic pattern
 
 
 def build_scene(arr: Arrangement, paper: ConvexPaper, state: list[int] | None = None,
                 ports: list[tuple[Port, bool | None]] = (),
-                gadgets: list[SceneGadget] = (), title: str = "") -> Scene:
+                gadgets: list[SceneGadget] = (), title: str = "",
+                signals: list[SceneSignal] = (),
+                is_junk: Callable[[complex, complex], bool] | None = None) -> Scene:
     """Without `state`: the generic pattern. With `state` (per arrangement edge: 0,
     MOUNTAIN or VALLEY): the folding, with only the folded creases."""
     creases = []
@@ -91,9 +104,9 @@ def build_scene(arr: Arrangement, paper: ConvexPaper, state: list[int] | None = 
             if not mv:
                 continue
             role = FOLDED_MOUNTAIN if mv == MOUNTAIN else FOLDED_VALLEY
-        creases.append(SceneCrease(a, b, role, mv))
-    return Scene(paper, creases, [ScenePort(p, v) for p, v in ports], list(gadgets), title,
-                 folded=state is not None)
+        creases.append(SceneCrease(a, b, role, mv, bool(is_junk and is_junk(a, b))))
+    return Scene(paper, creases, [ScenePort(p, v) for p, v in ports], list(gadgets),
+                 list(signals), title, folded=state is not None)
 
 
 # --- style: how to draw it ----------------------------------------------------------
@@ -135,6 +148,17 @@ class Style:
     gadget_outline: LineStyle | None = None  # circle around each gadget's disk
     gadget_labels: bool = False
     gadget_kinds: frozenset[str] | None = None  # gadgets drawn (None: all)
+    # Signal bands: a band of colour under each wire, by the gate its value comes
+    # from (keys "NOR", "NAND", "OR", "AND", "input"; a missing key: no band).
+    signal_colors: dict[str, str] | None = None
+    junk_color: str | None = None  # band of junk wires (None: coloured by source)
+    signal_width: float = 2.0  # band width; the wire's outer valleys are 1.73 apart
+    gate_fill: bool = False  # a disk of the gate's signal colour on each gate
+    gate_fill_radius: float = 1.5
+    legend: bool = False  # legend of the signal colours under the paper
+    # leave out the junk wires and the intersectors serving them (the drawing is
+    # then no longer a foldable crease pattern, only a picture of the circuit)
+    hide_junk: bool = False
     renderer: type | None = None  # SvgRenderer subclass (None: SvgRenderer)
 
 
@@ -169,7 +193,22 @@ GADGETS = replace(
     DEFAULT, name="gadgets", description="default, with each gadget circled and named",
     gadget_outline=LineStyle("#ef6c00", 0.03, "0.1 0.1"), gadget_labels=True)
 
-STYLES: dict[str, Style] = {s.name: s for s in (DEFAULT, MONO, GADGETS)}
+PASTELS = {
+    "input": "#a8c8f0",  # sky blue
+    "AND": "#b4e2c0",    # mint
+    "OR": "#ffd3a6",     # peach
+    "NAND": "#d4c1f0",   # lavender
+    "NOR": "#ffb3b8",    # rose
+}
+
+BUSES = replace(
+    DEFAULT, name="buses",
+    description="default, with each wire on a pastel band coloured by the gate it "
+                "comes from (inputs blue, junk grey) and a legend",
+    signal_colors=PASTELS, junk_color="#e4e2dc", gate_fill=True, legend=True,
+    paper_fill="white")
+
+STYLES: dict[str, Style] = {s.name: s for s in (DEFAULT, MONO, GADGETS, BUSES)}
 
 
 def get_style(style: str | Style | None) -> Style:
@@ -195,20 +234,29 @@ class SvgRenderer:
     def render(self, scene: Scene) -> str:
         out = self.header(scene)
         out += self.paper(scene.paper)
+        out += self.signals(scene)
         for c in scene.creases:
             out += self.crease(c)
         for g in scene.gadgets:
             out += self.gadget(g)
         for p in scene.ports:
             out += self.port(p)
+        out += self.legend(scene)
         out += self.footer(scene)
         return "\n".join(out)
 
     def bounds(self, scene: Scene) -> tuple[float, float, float, float]:
         xs = [c.real for c in scene.paper.corners]
         ys = [c.imag for c in scene.paper.corners]
+        if self.style.hide_junk:  # crop to what is drawn, within the paper
+            pts = [z for c in scene.creases if not c.junk for z in (c.a, c.b)]
+            pts += [p.port.point for p in scene.ports]
+            if pts:
+                xs = [max(min(xs), min(z.real for z in pts)), min(max(xs), max(z.real for z in pts))]
+                ys = [max(min(ys), min(z.imag for z in pts)), min(max(ys), max(z.imag for z in pts))]
         pad = self.style.pad
-        return min(xs) - pad, max(xs) + pad, min(ys) - pad, max(ys) + pad
+        y0 = min(ys) - pad - (self._legend_height(scene) if self._legend_items(scene) else 0)
+        return min(xs) - pad, max(xs) + pad, y0, max(ys) + pad
 
     def header(self, scene: Scene) -> list[str]:
         x0, x1, y0, y1 = self.bounds(scene)
@@ -231,9 +279,73 @@ class SvgRenderer:
         stroke = f' stroke="{ls.color}" stroke-width="{ls.width}"' if ls else ""
         return [f'<polygon points="{pts}" fill="{self.style.paper_fill}"{stroke}/>']
 
+    def signal_color(self, sig: SceneSignal) -> str | None:
+        st = self.style
+        if not st.signal_colors or (sig.junk and st.hide_junk):
+            return None
+        if sig.junk and st.junk_color:
+            return st.junk_color
+        return st.signal_colors.get(sig.source)
+
+    def signals(self, scene: Scene) -> list[str]:
+        """Signal bands (under the creases, clipped to the paper) and gate fills."""
+        st = self.style
+        if not st.signal_colors:
+            return []
+        pts = " ".join(f"{c.real},{-c.imag}" for c in scene.paper.corners)
+        out = [f'<clipPath id="paper-clip"><polygon points="{pts}"/></clipPath>',
+               '<g clip-path="url(#paper-clip)">']
+        # junk first, so that useful signals are drawn over it where bands overlap
+        for sig in sorted(scene.signals, key=lambda s: not s.junk):
+            color = self.signal_color(sig)
+            if color is None:
+                continue
+            for a, b in sig.pieces:
+                out.append(f'<line x1="{a.real:.5f}" y1="{-a.imag:.5f}" x2="{b.real:.5f}" '
+                           f'y2="{-b.imag:.5f}" style="stroke:{color};'
+                           f'stroke-width:{st.signal_width};stroke-linecap:round"/>')
+        if st.gate_fill:
+            for g in scene.gadgets:
+                color = st.signal_colors.get(g.name)
+                if color and g.name != "input":
+                    out.append(f'<circle cx="{g.center.real:.4f}" cy="{-g.center.imag:.4f}" '
+                               f'r="{st.gate_fill_radius:.4f}" fill="{color}"/>')
+        out.append("</g>")
+        return out
+
+    def _legend_items(self, scene: Scene) -> list[tuple[str, str]]:
+        st = self.style
+        if not (st.legend and st.signal_colors and scene.signals):
+            return []
+        used = {s.source for s in scene.signals if not (s.junk and st.junk_color)}
+        items = [("input" if k == "input" else f"from {k}", c)
+                 for k, c in st.signal_colors.items() if k in used]
+        if st.junk_color and not st.hide_junk and any(s.junk for s in scene.signals):
+            items.append(("junk", st.junk_color))
+        return items
+
+    def _legend_height(self, scene: Scene) -> float:
+        return 2.0 * self.style.font_size
+
+    def legend(self, scene: Scene) -> list[str]:
+        items = self._legend_items(scene)
+        if not items:
+            return []
+        st = self.style
+        fs = st.font_size
+        x0, _, y0, _ = self.bounds(scene)
+        x, y = x0 + st.pad, y0 + 1.1 * fs
+        out = []
+        for label, color in items:
+            out.append(f'<rect x="{x:.3f}" y="{-y - 0.4 * fs:.3f}" width="{2 * fs:.3f}" '
+                       f'height="{0.8 * fs:.3f}" fill="{color}"/>')
+            out.append(self.text(complex(x + 2.4 * fs, y - 0.3 * fs), label, "#444"))
+            x += 2.4 * fs + 0.6 * fs * len(label) + 1.5 * fs
+        return out
+
     def crease(self, c: SceneCrease) -> list[str]:
         ls = self.style.lines.get(c.role)
-        if ls is None:
+        if ls is None or (c.junk and self.style.hide_junk):
             return []
         a, b = c.a, c.b
         return [f'<line x1="{a.real:.5f}" y1="{-a.imag:.5f}" x2="{b.real:.5f}" '
@@ -242,6 +354,8 @@ class SvgRenderer:
     def gadget(self, g: SceneGadget) -> list[str]:
         st = self.style
         if st.gadget_kinds is not None and g.name not in st.gadget_kinds:
+            return []
+        if g.junk and st.hide_junk:
             return []
         out = []
         if st.gadget_outline:

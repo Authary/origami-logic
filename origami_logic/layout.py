@@ -24,6 +24,7 @@ inside the rectangle between the children and the gate.
 
 from __future__ import annotations
 
+import itertools
 import math
 from dataclasses import dataclass, field
 
@@ -59,6 +60,9 @@ class Placed:
     radius: float  # creases of the gadget are clipped to this disk
 
 
+_route_ids = itertools.count()
+
+
 @dataclass
 class Wire:
     """A wire whose mountain runs from `start` to `end`; creases inside the disks
@@ -67,6 +71,9 @@ class Wire:
     end: complex
     cuts: tuple[tuple[complex, float], ...] = ()
     junk: bool = False
+    # pieces of one routed wire (split at the intersectors where it takes the shift)
+    # share a route number
+    route: int = field(default_factory=lambda: next(_route_ids))
 
     def visible(self) -> list[tuple[complex, complex]]:
         """Pieces of the mountain line outside the cut disks."""
@@ -174,12 +181,25 @@ def _layout(e: Expr, prm: Params) -> Sub:
 
 
 @dataclass
+class Signal:
+    """One routed wire, for drawing: the pieces of its mountain line (each running
+    from gadget centre to gadget centre, or to the paper edge), the
+    gadget its value comes from ("NOR", "NAND", "OR", "AND", or "input" for a value
+    that comes from an input wire, through twists only) and whether it is junk
+    (it ends at the paper edge without reaching a gate)."""
+    pieces: list[tuple[complex, complex]]
+    source: str | None
+    junk: bool
+
+
+@dataclass
 class Layout:
     creases: list[Crease]
     paper: ConvexPaper
     inputs: list[tuple[Port, Expr]]  # input wire ends and the leaf (Var/Const) they carry
     output: Port
     gadgets: list[Placed]
+    signals: list[Signal] = field(default_factory=list)
 
 
 def layout(stages: list[Expr], fanout: bool = False) -> Layout:
@@ -235,7 +255,93 @@ def _finish(wires: list[Wire], gadgets: list[Placed], paper: ConvexPaper, inputs
         creases += clip_to_disk(p.gadget.creases, p.gadget.center, p.radius)
     for w in wires:
         creases += wire_creases(w)
-    return Layout(creases, paper, inputs, output, gadgets)
+    signals = trace_signals(wires, gadgets, [p for p, _ in inputs], output)
+    return Layout(creases, paper, inputs, output, gadgets, signals)
+
+
+def trace_signals(wires: list[Wire], gadgets: list[Placed], inputs: list[Port],
+                  output: Port) -> list[Signal]:
+    """Where each routed wire's value comes from. A routed wire runs between two
+    gadgets (gates or twists), or between a gadget and the paper edge; intersectors
+    are crossed on the way. Values leave gates by their output port and twists by
+    the two wires other than the one bringing their value, so the sources spread
+    from the gate outputs and the input wires along the twists. A wire is junk
+    when its value reaches neither a gate input nor the output."""
+    routes: dict[int, list[Wire]] = {}
+    for w in wires:
+        routes.setdefault(w.route, []).append(w)
+    nodes = {}  # gadget centre (rounded) -> gadget, for gates and twists
+    for p in gadgets:
+        if p.gadget.name in DUAL.values() or p.gadget.name == "TRI":
+            c = p.gadget.center
+            nodes[round(c.real, 6), round(c.imag, 6)] = p.gadget
+
+    def node_at(z: complex):
+        return nodes.get((round(z.real, 6), round(z.imag, 6)))
+
+    ends = {}     # route -> (gadget or None at its start, at its end)
+    touching: dict[int, list[int]] = {}  # id(gadget) -> routes touching it
+    for r, ws in routes.items():
+        a, b = node_at(ws[0].start), node_at(ws[-1].end)
+        ends[r] = (a, b)
+        for g in (a, b):
+            if g is not None:
+                touching.setdefault(id(g), []).append(r)
+
+    def on_line(port: Port, ws: list[Wire]) -> bool:
+        return any(abs(cross(w.end - w.start, port.point - w.start)) < 1e-6 * abs(w.end - w.start)
+                   and -1e-6 <= dot(port.point - w.start, w.end - w.start) <= abs(w.end - w.start) ** 2
+                   for w in ws)
+
+    source: dict[int, str] = {}
+    upstream: dict[int, object] = {}  # route -> the gadget its value comes from
+    queue = []
+    for r, ws in routes.items():
+        a, b = ends[r]
+        for g in (a, b):
+            if g is not None and g.name != "TRI":
+                out = g.port("out")
+                if dot(out.direction, _far_end(ws, g.center) - g.center) > 0:
+                    source[r], upstream[r] = g.name, g
+                    queue.append(r)
+        if a is None or b is None:
+            if any(on_line(p, ws) for p in inputs):
+                source[r], upstream[r] = "input", None
+                queue.append(r)
+    assigned = set()
+    while queue:
+        r = queue.pop()
+        a, b = ends[r]
+        down = b if upstream[r] is a else a
+        if down is None or down.name != "TRI" or id(down) in assigned:
+            continue
+        assigned.add(id(down))
+        for r2 in touching[id(down)]:
+            if r2 != r and r2 not in source:
+                source[r2], upstream[r2] = source[r], down
+                queue.append(r2)
+    def downstream(r):
+        a, b = ends[r]
+        return (b if upstream[r] is a else a) if r in upstream else None
+
+    useful = {r for r in routes if on_line(output, routes[r])}
+    useful |= {r for r in routes if (g := downstream(r)) is not None and g.name != "TRI"}
+    changed = True
+    while changed:  # through twists, back to the sources
+        changed = False
+        for r in routes:
+            g = downstream(r)
+            if r not in useful and g is not None and g.name == "TRI" and any(
+                    r2 in useful for r2 in touching[id(g)] if upstream.get(r2) is g):
+                useful.add(r)
+                changed = True
+    return [Signal([(w.start, w.end) for w in ws], source.get(r), r not in useful)
+            for r, ws in routes.items()]
+
+
+def _far_end(ws: list[Wire], c: complex) -> complex:
+    """The end of a route farthest from c (to tell which way it leaves a gadget)."""
+    return max((ws[0].start, ws[-1].end), key=lambda z: abs(z - c))
 
 
 def _output_wire(sub: Sub, X0: int, Y0: int, centres, wires: list[Wire]):
@@ -340,6 +446,7 @@ def _route(start: complex, d: complex, r_start: float, wires: list[Wire],
     wire running to the edge of `paper`; with it, the wire stops at real abscissa
     `stop_x` (on a gadget of radius `r_stop`) and the end point is returned."""
     p, cuts = start, ((start, r_start),)
+    rid = next(_route_ids)
     for _ in range(1000):
         t_end = _ray_exit(p, d, paper) if stop_x is None else (stop_x - p.real) / d.real
         # to the edge: also look a little beyond it, where the mountains cross outside
@@ -365,9 +472,9 @@ def _route(start: complex, d: complex, r_start: float, wires: list[Wire],
         if hit is None:
             if stop_x is not None:
                 end = p + t_end * d
-                wires.append(Wire(p, end, cuts + ((end, r_stop),)))
+                wires.append(Wire(p, end, cuts + ((end, r_stop),), route=rid))
                 return end
-            wires.append(Wire(p, p + (t_end + 10) * d, cuts, junk=True))  # clipped later
+            wires.append(Wire(p, p + (t_end + 10) * d, cuts, junk=True, route=rid))  # clipped later
             return p
         x = p + t_hit * d
         rx = INTERSECTOR_RADIUS
@@ -376,7 +483,7 @@ def _route(start: complex, d: complex, r_start: float, wires: list[Wire],
         _check_room(x, rx, [w for w in wires if w is not hit], gadgets)
         gx = _intersector_for(x, hit.end - hit.start, d)
         gadgets.append(Placed(gx, rx))
-        wires.append(Wire(p, x, cuts + ((x, rx),), junk=stop_x is None))
+        wires.append(Wire(p, x, cuts + ((x, rx),), junk=stop_x is None, route=rid))
         out = gx.port("b_out")
         # continue on the shifted line, starting level with the intersector centre
         p = out.point - dot(out.point - x, d) * d
@@ -556,7 +663,8 @@ def _staircase(subs: list[Sub], prm: Params) -> Layout:
             for j, (X, Y, leaf) in enumerate(sub.leaves):  # copies end at their leaf
                 if _leaf_name(leaf) not in direct:
                     z, old = plane(X + X0, Y + Y0), Wt[copies[i, j]]
-                    Wt[copies[i, j]] = Wire(old.start, z, old.cuts + ((z, TWIST_RADIUS),))
+                    Wt[copies[i, j]] = Wire(old.start, z, old.cuts + ((z, TWIST_RADIUS),),
+                                           route=old.route)
             try:
                 ins = [(_leaf_name(leaf), _route(plane(X + X0, Y + Y0), 1j, TWIST_RADIUS, Wt, Gt,
                                                  paper=sketch))
@@ -742,3 +850,92 @@ def wire_creases(w: Wire) -> list[Crease]:
         for pa, pb in Wire(a, b, w.cuts).visible():
             out.append(Crease(pa, pb, MOUNTAIN, False) if k == 0 else Crease(pa, pb, VALLEY, True))
     return out
+
+
+# --- junk, for drawing -----------------------------------------------------------
+
+class JunkMask:
+    """Tells which creases (and gadgets) belong only to junk wires, for drawings that
+    leave them out. A crease is junk when it lies on one of the three lattice lines
+    of a junk wire, on no useful wire, and outside the core of the twist the junk
+    leaves; or when it lies in an intersector where a junk wire takes the shift
+    (the useful wire, if any, goes straight through and keeps its own creases).
+    Intersectors where a useful wire takes the shift are kept whole."""
+
+    def __init__(self, lay: Layout):
+        self.lines: dict[tuple[int, int], list[tuple[float, float, bool]]] = {}
+        for sig in lay.signals:
+            for a, b in sig.pieces:
+                self._add(a, b, sig.junk)
+        shifted_junk = {}
+        useful_ends = set()  # gadget centres touched by a useful wire
+        for sig in lay.signals:
+            for a, b in sig.pieces:
+                shifted_junk[round(b.real, 6), round(b.imag, 6)] = sig.junk
+                if not sig.junk:
+                    useful_ends |= {(round(z.real, 6), round(z.imag, 6)) for z in (a, b)}
+        self.hidden_x = []   # (centre, radius) of the intersectors and twists left out
+        self.kept = []       # disks where nothing is left out
+        for p in lay.gadgets:
+            c = p.gadget.center
+            if p.gadget.name == "X60":
+                if shifted_junk.get((round(c.real, 6), round(c.imag, 6)), False):
+                    self.hidden_x.append((c, p.radius))
+                else:
+                    self.kept.append((c, p.radius))
+            elif p.gadget.name == "TRI" and (round(c.real, 6), round(c.imag, 6)) not in useful_ends:
+                self.hidden_x.append((c, p.radius))  # a twist between junk wires only
+            else:
+                self.kept.append((c, 1.0 + 1e-6))  # the twist/gate core triangle
+        self._grid_x = self._grid(self.hidden_x)
+        self._grid_k = self._grid(self.kept)
+
+    CELL = 6.0
+
+    def _grid(self, disks):
+        g: dict[tuple[int, int], list[tuple[complex, float]]] = {}
+        for c, r in disks:
+            for i in range(math.floor((c.real - r) / self.CELL), math.floor((c.real + r) / self.CELL) + 1):
+                for j in range(math.floor((c.imag - r) / self.CELL), math.floor((c.imag + r) / self.CELL) + 1):
+                    g.setdefault((i, j), []).append((c, r))
+        return g
+
+    def _in(self, grid, z: complex) -> bool:
+        cell = (math.floor(z.real / self.CELL), math.floor(z.imag / self.CELL))
+        return any(abs(z - c) < r for c, r in grid.get(cell, ()))
+
+    @staticmethod
+    def _key(d: complex) -> tuple[int, complex]:
+        ang = round(math.degrees(math.atan2(d.imag, d.real))) % 180
+        return ang, unit(ang)
+
+    def _add(self, a: complex, b: complex, junk: bool) -> None:
+        if abs(b - a) < 1e-9:
+            return
+        ang, d = self._key(b - a)
+        t0, t1 = sorted((dot(a, d), dot(b, d)))
+        k0 = round(cross(d, a) / WIRE_SPACING)
+        for k in (k0 - 1, k0, k0 + 1):
+            self.lines.setdefault((ang, k), []).append((t0, t1, junk))
+
+    def on_junk(self, a: complex, b: complex) -> bool:
+        """Is the crease a-b (a piece of the drawn arrangement) junk only?"""
+        m = (a + b) / 2
+        if self._in(self._grid_k, m):
+            return False
+        useful = junk = False
+        if abs(b - a) > 1e-9:
+            ang, d = self._key(b - a)
+            off = cross(d, m) / WIRE_SPACING
+            if abs(off - round(off)) < 1e-4:
+                t = dot(m, d)
+                for t0, t1, j in self.lines.get((ang, round(off)), ()):
+                    if t0 - 1e-6 <= t <= t1 + 1e-6:
+                        useful |= not j
+                        junk |= j
+        if useful:
+            return False
+        return junk or self._in(self._grid_x, m)
+
+    def gadget_is_junk(self, center: complex) -> bool:
+        return any(abs(center - c) < 1e-9 for c, _ in self.hidden_x)

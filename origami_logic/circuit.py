@@ -6,9 +6,9 @@ from dataclasses import dataclass
 
 from .formula import (Const, Expr, evaluate, factor_shared, leaf_names, parse, to_gate_tree,
                       variables)
-from .layout import Layout, layout
+from .layout import JunkMask, Layout, layout
 from .pattern import Arrangement, build_arrangement
-from .render import Scene, SceneGadget, Style, build_scene, to_fold, to_svg
+from .render import Scene, SceneGadget, SceneSignal, Style, build_scene, to_fold, to_svg
 from .solver import FoldProblem, Solution
 
 
@@ -78,11 +78,20 @@ class OrigamiCircuit:
                 val = leaf.value if isinstance(leaf, Const) else env[leaf.name]
             ports.append((port, val))
         ports.append((self.layout.output, result.output if result else None))
-        gadgets = [SceneGadget(p.gadget.name, p.gadget.center, p.radius)
+        mask = self.junk_mask
+        gadgets = [SceneGadget(p.gadget.name, p.gadget.center, p.radius,
+                               mask.gadget_is_junk(p.gadget.center))
                    for p in self.layout.gadgets]
+        signals = [SceneSignal(tuple(s.pieces), s.source, s.junk) for s in self.layout.signals]
         return build_scene(self.arrangement, self.layout.paper,
                            result.solution.state if result else None, ports, gadgets,
-                           title=self.text)
+                           title=self.text, signals=signals, is_junk=mask.on_junk)
+
+    @property
+    def junk_mask(self) -> JunkMask:
+        if not hasattr(self, "_junk_mask"):
+            self._junk_mask = JunkMask(self.layout)
+        return self._junk_mask
 
     def svg(self, result: FoldResult | None = None, env: dict[str, bool] | None = None,
             style: str | Style | None = None) -> str:

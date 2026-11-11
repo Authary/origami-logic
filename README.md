@@ -100,13 +100,25 @@ contexts, and that the formula's models are the intents.
 
 `--style NAME` picks how the SVG/PDF drawings look (`python -m origami_logic -h`
 lists them): `default` (colours), `mono` (black and white, for printing), `gadgets`
-(each gadget circled and named). Drawing is in three layers, in `render.py`:
+(each gadget circled and named), `buses` (each wire on a pastel band coloured by
+where its value comes from: blue for inputs, one colour per gate type — NOR, NAND,
+OR, AND, the gadgets actually folded, i.e. the duals of the formula's operators —
+grey for junk; gates are marked by a disk of their colour, and a legend is added).
+`--hide-junk` (with any style) leaves out the junk wires, the twists and
+intersectors serving only them, and crops the drawing to what remains: a picture of
+the circuit, no longer a foldable crease pattern (intersectors where a useful wire
+takes the shift are kept). A wire is junk when its value reaches neither a gate nor
+the output.
+
+Drawing is in three layers, in `render.py`:
 
 * a `Scene` (built by `OrigamiCircuit.scene`) holds *what* to draw: the paper,
   each crease tagged with a role (`mandatory_mountain`, `optional_valley`,
-  `folded_valley`...), the ports with their values, and the gadgets;
+  `folded_valley`...), the ports with their values, the gadgets, and the signals
+  (each routed wire with the gate its value comes from, traced by
+  `layout.trace_signals` through twists and intersectors, and whether it is junk);
 * a `Style` holds *how*: a line style per role (None hides it), colours, fonts,
-  label format, scale. A new style is usually `replace(DEFAULT, name=..., ...)`
+  label format, scale, signal colours (`signal_colors`, `junk_color`). A new style is usually `replace(DEFAULT, name=..., ...)`
   added to `STYLES`, which makes it available on the command line;
 * an `SvgRenderer` has one method per element (`paper`, `crease`, `gadget`,
   `port`...); for changes a style's parameters cannot express, subclass it and

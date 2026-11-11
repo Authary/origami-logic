@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import itertools
 import sys
+from dataclasses import replace
 
 from .circuit import OrigamiCircuit
 from . import fca
@@ -65,9 +66,14 @@ def main(argv=None) -> int:
     ap.add_argument("--style", default="default", choices=list(STYLES),
                     help="drawing style: " + "; ".join(f"{s.name}: {s.description}"
                                                        for s in STYLES.values()))
+    ap.add_argument("--hide-junk", action="store_true",
+                    help="leave the junk wires out of the drawings (nicer, but no longer "
+                         "a foldable crease pattern)")
     ap.add_argument("--check-all", action="store_true",
                     help="fold every input combination and compare with the formula")
     args = ap.parse_args(argv)
+    if args.hide_junk:
+        args.style = replace(STYLES[args.style], hide_junk=True)
 
     if args.cxt:
         if args.formula is not None:
