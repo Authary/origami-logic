@@ -6,8 +6,9 @@ from dataclasses import dataclass
 
 from .formula import (Const, Expr, evaluate, factor_shared, leaf_names, parse, to_gate_tree,
                       variables)
-from .layout import JunkMask, Layout, layout
+from .layout import JunkMask, Layout, LayoutError, layout
 from .pattern import Arrangement, build_arrangement
+from .simplify import gate_count, simplify as simplify_formula
 from .render import Scene, SceneGadget, SceneSignal, Style, build_scene, to_fold, to_svg
 from .solver import FoldProblem, Solution
 
@@ -21,23 +22,28 @@ class FoldResult:
 
 
 class OrigamiCircuit:
-    def __init__(self, text: str):
+    def __init__(self, text: str, simplify: bool = True):
         self.text = text
         self.formula: Expr = parse(text)
-        self.tree: Expr = to_gate_tree(self.formula)
         self.variables = variables(self.formula)
-        # A variable used several times enters once, from the top edge, into a twist
-        # whose output is a bus carrying its negation; twists tap the bus and deliver
-        # the value itself to each leaf. A subformula used several times is computed
-        # once ("@i") and its output goes through a twist into a bus the same way.
-        self.shared, self.main = factor_shared(self.tree)
-        names = leaf_names(self.main)
-        self.fanout = bool(self.shared) or len(set(names)) < len(names)
-        if self.fanout:
-            self.stages = self.shared + [self.main]
-        else:
-            self.stages = [self.tree]
-        self.layout: Layout = layout(self.stages, fanout=self.fanout)
+        # The formula as written and, unless disabled, its simplification: keep the one
+        # with fewer gates, then fewer creases (a layout that fails is skipped).
+        trees = [to_gate_tree(self.formula)]
+        if simplify:
+            trees += [t for t in [to_gate_tree(simplify_formula(self.formula))] if t != trees[0]]
+        best, error = None, None
+        for tree in trees:
+            try:
+                cand = self._lay_out(tree)
+            except LayoutError as e:
+                error = error or e
+                continue
+            key = (gate_count(tree), len(cand[-1].creases))
+            if best is None or key < best[0]:
+                best = (key, tree, cand)
+        if best is None:
+            raise error
+        _, self.tree, (self.shared, self.main, self.fanout, self.stages, self.layout) = best
         self.arrangement: Arrangement = build_arrangement(self.layout.creases, self.layout.paper)
         self.problem = FoldProblem(self.arrangement)
         for placed in self.layout.gadgets:
@@ -48,6 +54,18 @@ class OrigamiCircuit:
         if self.problem.unsat_vertices:
             pts = [self.arrangement.vertices[v] for v in self.problem.unsat_vertices[:5]]
             raise RuntimeError(f"crease pattern has unfoldable vertices near {pts}")
+
+    @staticmethod
+    def _lay_out(tree: Expr):
+        # A variable used several times enters once, from the top edge, into a twist
+        # whose output is a bus carrying its negation; twists tap the bus and deliver
+        # the value itself to each leaf. A subformula used several times is computed
+        # once ("@i") and its output goes through a twist into a bus the same way.
+        shared, main = factor_shared(tree)
+        names = leaf_names(main)
+        fanout = bool(shared) or len(set(names)) < len(names)
+        stages = shared + [main] if fanout else [tree]
+        return shared, main, fanout, stages, layout(stages, fanout=fanout)
 
     def _input_values(self, env: dict[str, bool]):
         vals = {}

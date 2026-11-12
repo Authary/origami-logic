@@ -69,6 +69,8 @@ def main(argv=None) -> int:
     ap.add_argument("--hide-junk", action="store_true",
                     help="leave the junk wires out of the drawings (nicer, but no longer "
                          "a foldable crease pattern)")
+    ap.add_argument("--no-simplify", action="store_true",
+                    help="compile the formula as written, without the simplification pass")
     ap.add_argument("--check-all", action="store_true",
                     help="fold every input combination and compare with the formula")
     args = ap.parse_args(argv)
@@ -84,7 +86,7 @@ def main(argv=None) -> int:
     elif args.formula is None:
         ap.error("a formula, or --cxt FILE, is required")
 
-    circ = OrigamiCircuit(args.formula)
+    circ = OrigamiCircuit(args.formula, simplify=not args.no_simplify)
     arr = circ.arrangement
     print(f"gate tree: {to_text(circ.tree)}")
     for i, sub in enumerate(circ.shared):

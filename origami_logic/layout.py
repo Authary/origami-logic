@@ -138,6 +138,7 @@ class Params:
     leaf_pad: float = 0.0  # extra columns on each side of a leaf (room for fan-out wires)
     delta: int = 4       # fan-out: length of the up-right step after each tap
     sep: float = 6.0     # fan-out: vertical distance between buses
+    entry_shift: int = 0  # fan-out: extra columns left of the buses' entry twists
 
 
 def _layout(e: Expr, prm: Params) -> Sub:
@@ -212,14 +213,20 @@ def layout(stages: list[Expr], fanout: bool = False) -> Layout:
     if isinstance(tree, (Var, Const)):
         return _single_wire(tree)
     last = None
+    # An input wire going up to the top edge can end up next to a copy going down
+    # from a tap, both crossing the same bus with no room for two intersectors:
+    # moving the entry twists sideways (entry_shift) changes where the input wires run.
+    shifts = (0, 1, 2, 3) if fanout else (0,)
     for scale in (1.0, 1.5, 2.0, 3.0):
-        prm = Params(7.0 * scale, 6.0 * scale, leaf_pad=2.0 * scale if fanout else 0.0)
-        try:
-            if fanout:
-                return _staircase([_layout(t, prm) for t in stages], prm)
-            return _materialize(_layout(tree, prm))
-        except LayoutError as err:
-            last = err
+        for shift in shifts:
+            prm = Params(7.0 * scale, 6.0 * scale, leaf_pad=2.0 * scale if fanout else 0.0,
+                         entry_shift=shift)
+            try:
+                if fanout:
+                    return _staircase([_layout(t, prm) for t in stages], prm)
+                return _materialize(_layout(tree, prm))
+            except LayoutError as err:
+                last = err
     raise last
 
 
@@ -582,12 +589,13 @@ def _staircase(subs: list[Sub], prm: Params) -> Layout:
     direct = {nm for nm in variables if len(groups[nm]) == 1}
     variables = [nm for nm in variables if nm not in direct]
     step = 2 * prm.delta
-    entry = {nm: c_min - 4 - step * (len(variables) - 1 - k) for k, nm in enumerate(variables)}
+    entry = {nm: c_min - 4 - prm.entry_shift - step * (len(variables) - 1 - k)
+             for k, nm in enumerate(variables)}
     c_left = min([c_min - 6] + [e - 4 for e in entry.values()])
     # Wires going up drift right at each crossing, so routing uses a sheet wider on
     # the right (and, until the end, with no top or bottom); the final paper is cut
     # to the gadgets actually placed.
-    wide = (math.ceil(right) + 150) * COL
+    wide = (math.ceil(right) + 600) * COL
     sketch = ConvexPaper.rectangle(c_left * COL, -1e6, wide, 1e6)
 
     W: list[Wire] = []

@@ -9,6 +9,7 @@ from origami_logic.circuit import OrigamiCircuit
 from origami_logic.formula import evaluate, factor_shared, parse, to_gate_tree, variables
 from origami_logic.geometry import ConvexPaper
 from origami_logic.pattern import MOUNTAIN, VALLEY, build_arrangement
+from origami_logic.simplify import best_gate_tree, gate_count, simplify
 from origami_logic.solver import FoldProblem
 from origami_logic.vertex import vertex_foldable
 
@@ -106,7 +107,7 @@ def test_shared_subformulas_are_factored(text, n_shared):
 
 @pytest.mark.parametrize("text", ["~a", "(a & b) | ~c", "a ^ b", "(a & 1) | 1", "(a ^ b) ^ c"])
 def test_one_input_per_variable(text):
-    circ = OrigamiCircuit(text)
+    circ = OrigamiCircuit(text, simplify=False)
     names = [port.name for port, _ in circ.layout.inputs]
     assert len(names) == len(set(names))
     assert set(circ.variables) <= set(names)
@@ -230,3 +231,48 @@ def test_hide_junk_draws_less():
     full = circ.svg(style=BUSES)
     clean = circ.svg(style=replace(BUSES, hide_junk=True))
     assert clean.count("<line") < full.count("<line") and BUSES.junk_color not in clean
+
+
+# --- simplification -----------------------------------------------------------------
+
+def _random_formula(rng, depth):
+    if depth == 0 or rng.random() < 0.2:
+        return rng.choice(["a", "b", "c", "d", "1", "0"] if rng.random() < 0.1 else "abcd")
+    if rng.random() < 0.15:
+        return "~" + _random_formula(rng, depth - 1)
+    op = rng.choice(["&", "|", "^", "->", "<->", "nand", "nor"])
+    return f"({_random_formula(rng, depth - 1)} {op} {_random_formula(rng, depth - 1)})"
+
+
+def test_simplify_is_equivalent_and_never_larger():
+    import random
+    rng = random.Random(0)
+    for _ in range(2000):
+        e = parse(_random_formula(rng, 5))
+        s = simplify(e)
+        t = best_gate_tree(e)
+        for vals in itertools.product((False, True), repeat=4):
+            env = dict(zip("abcd", vals))
+            assert evaluate(s, env) == evaluate(t, env) == evaluate(e, env)
+        assert gate_count(t) <= gate_count(to_gate_tree(e))
+
+
+@pytest.mark.parametrize("text,gates", [
+    ("(a & 1) | (b & 0) | (c ^ c)", 0),       # constants, x ^ x = 0: just the wire a
+    ("a & ~a | b", 0),                        # complement
+    ("a & (a | b)", 0),                       # absorption
+    ("a & (~a | b)", 1),                      # reduction to a & b
+    ("~a & ~b & ~c", 2),                      # NOR tree, no NAND(x, x)
+    ("(a & b) | (b & a)", 1),                 # commutativity
+    ("(a & b) -> (c | ~d)", 3),
+])
+def test_simplify_gate_counts(text, gates):
+    assert gate_count(best_gate_tree(parse(text))) == gates
+
+
+@pytest.mark.parametrize("text", ["(a & 1) | 1", "a & ~a", "(a & (a | b)) | (c & ~c)"])
+def test_simplified_away_circuits_fold(text):
+    circ = OrigamiCircuit(text)
+    for vals in itertools.product((False, True), repeat=len(circ.variables)):
+        r = circ.fold(dict(zip(circ.variables, vals)))
+        assert r.output == r.expected and r.output_forced

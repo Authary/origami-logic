@@ -68,6 +68,14 @@ itself (two negations) and the gate trees need no rewriting. Copies crossing oth
 through intersectors, the bus taking the shift. `python -m origami_logic` prints
 which subformulas are computed once.
 
+Before that, the formula is simplified (`origami_logic/simplify.py`): constants
+(`x ∧ 1`, `x ⊕ 1`...), complements (`x ∧ ¬x`, `x ⊕ x`), absorption
+(`x ∧ (x ∨ y)`), reduction (`x ∧ (¬x ∨ y) = x ∧ y`), operands in a canonical order
+so that `a ∧ b` and `b ∧ a` are shared, and negated variables grouped under a
+NOR/NAND (`¬a ∧ ¬b ∧ ¬c` costs 2 gates, not 5). This rarely loses a sharing the
+formula as written had, so both versions are laid out and the one with fewer gates,
+then fewer creases, is kept. `--no-simplify` compiles the formula as written.
+
 ## Formal contexts
 
 `--cxt FILE` reads a formal context in Burmeister's `.cxt` format (ConExp,

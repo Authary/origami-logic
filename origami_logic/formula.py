@@ -133,6 +133,7 @@ def evaluate(e: Expr, env: dict[str, bool]) -> bool:
 
 
 NEGATED = {"AND": "NAND", "OR": "NOR", "NAND": "AND", "NOR": "OR"}
+DE_MORGAN = {"AND": "NOR", "OR": "NAND", "NAND": "OR", "NOR": "AND"}  # op(a,b) = D(¬a,¬b)
 
 
 def to_gate_tree(e: Expr) -> Expr:
@@ -152,6 +153,15 @@ def to_gate_tree(e: Expr) -> Expr:
         if isinstance(t, Op):
             return Op(NEGATED[t.op], t.left, t.right)
         return to_gate_tree(Not(t))
+    if e.op in NEGATED:
+        # De Morgan when it saves NAND(x, x)s: AND(¬a, ¬b) = NOR(a, b), OR(¬a, G) = NAND(a, ¬G)
+        # (negating a gate is free, negating a variable is not).
+        def cost(negated):
+            return sum(1 for x in (e.left, e.right)
+                       if (isinstance(x, Var) and negated)
+                       or (isinstance(x, Not) and isinstance(x.arg, Var) and not negated))
+        if cost(True) < cost(False):
+            return to_gate_tree(Op(DE_MORGAN[e.op], Not(e.left), Not(e.right)))
     L, R = to_gate_tree(e.left), to_gate_tree(e.right)
     if e.op in NEGATED:
         return Op(e.op, L, R)
