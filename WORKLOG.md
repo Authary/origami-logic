@@ -1,9 +1,82 @@
-# Formula simplification and layout fixes
+# Work log
 
-Summary of the work done on 2026-11-12: a cheap simplification pass before the
-gate tree is built, and two fixes to the fan-out layout.
+What has been built in this repository, session by session. The earlier sessions are
+reconstructed from the git history and from the notes kept on the decisions made
+along the way; the latest session is described in full.
 
-## Starting point
+## Project
+
+`origami_logic` compiles a Boolean formula into a flat-origami crease pattern, using
+the gadgets of Hull & Zakharevich, *Flat origami is Turing complete*
+(arXiv:2309.07932). Python, with `lark` for parsing and `python-sat` for
+flat-foldability.
+
+Decisions that guide the work:
+
+- The output is the mountain/valley folding for a given input assignment; the
+  generic pattern (with optional creases) is drawn too.
+- Correctness must be checkable: every gadget and circuit is verified by SAT (local
+  flat-foldability at each vertex). Global layer ordering is not checked; the
+  intersector relies on the paper's Lemma 17, imposed as a constraint.
+- Only the paper's proven gadgets are used (twists for fan-out); no new gadgets such
+  as an XOR gadget. The paper's NOT gate (Fig. 9) was rejected: its auxiliary pleat
+  is off the 60° lattice.
+- Gadget count comes before looks: layout cosmetics are acceptable only if they add
+  no twists or intersectors (e.g. spreading the bus inputs evenly along the top edge
+  was turned down).
+
+## Session 1 — 2026-11-10
+
+**`50f1809` Compile Boolean formulas into flat-origami crease patterns.** Formula
+parser, gates (NAND/NOR), triangle twists and intersectors from the paper;
+SAT-based local flat-foldability; layout of a gate tree with junk wires routed
+through intersectors; SVG, PDF and FOLD output; `--check-all` folds every input
+combination and compares with the formula.
+
+**`89feb93` One input wire per variable.** A repeated variable enters once, on a bus
+above the circuit, and twists copy it down to each leaf. Leaves then received the
+negated value, compensated by a De Morgan rewriting of the gate tree.
+
+**`12a1fa0` Compute shared subformulas once.** Repeated subtrees of the gate tree
+(e.g. the operands of an expanded XOR) are factored into their own circuits, laid
+out as a staircase; each output goes through a twist into a bus, like a variable.
+XOR chains grow polynomially instead of doubling per XOR.
+
+**`fcbb1db` Fewer twists, inputs from the top edge, pluggable drawing styles.**
+
+- The last tap of a bus no longer turns the bus back: its up-right output is the
+  junk wire.
+- All inputs enter from the top edge: a variable used once goes straight down to
+  its leaf; one used several times enters a twist that starts its bus. Leaves now
+  receive the value itself, so the De Morgan rewriting is gone.
+- Junk routing looks a little past the paper edge (this made `a ^ (b | c)`
+  unfoldable for `b = c = 1`).
+- `render.py` split into a Scene, a Style and an overridable SVG renderer; styles
+  `default`, `mono`, `gadgets` (`--style`).
+
+## Session 2 — 2026-11-11
+
+**`74035ab` Formal contexts.** `fca.py` and `--cxt FILE`: reads a formal context
+(Burmeister `.cxt`), computes its proper-premise implication basis as minimal
+transversals (Ryssel, Distel & Borchmann 2014), and folds the conjunction of the
+implications, whose models are exactly the intents. Inputs can be given as attribute
+names; `--basis-only` stops after printing the basis. `A → B` compiles to `OR(¬A, B)`
+when A is a gate and B a variable, saving a NAND. Examples: `numbers`,
+`quadrilaterals`, and the leaf lattice 1 + Co(4) (Adaricheva & Nation,
+arXiv:1106.2204). Only the proper-premise basis is implemented; other bases (e.g.
+Duquenne–Guigues) may follow.
+
+**`36a0786` Buses drawing style and `--hide-junk`.** Wires are traced back to the
+gate or input their value comes from and drawn on pastel bands coloured by source,
+with a legend; junk wires are grey. `--hide-junk` leaves out junk wires and the
+gadgets serving only them, and crops the drawing (no longer a foldable pattern).
+
+## Session 3 — 2026-11-12: formula simplification and layout fixes
+
+A cheap simplification pass before the gate tree is built, and two fixes to the
+fan-out layout (commit `ed09d40`).
+
+### Starting point
 
 Before this work the compiler did no logic minimisation. `to_gate_tree` only applied
 local rewrites (`¬¬x = x`, a negated gate becomes its dual for free, `¬0`/`¬1`,
@@ -11,7 +84,7 @@ choosing which side of `→` to negate), and `factor_shared` computed each repea
 subtree once. Constants (`a ∧ 1`), idempotence, absorption, complements and
 commutativity (`a∧b` vs `b∧a`) were not handled.
 
-## Simplification pass (`origami_logic/simplify.py`)
+### Simplification pass (`origami_logic/simplify.py`)
 
 The formula is put in a normal form where AND, OR and XOR are n-ary with operand
 sets (commutativity, associativity, idempotence for free), and simplified bottom-up:
@@ -38,7 +111,7 @@ It is written back as a binary tree with:
 `to_gate_tree` also got a local De Morgan rule: `AND(¬a, ¬b) → NOR(a, b)`,
 `OR(¬a, G) → NAND(a, ¬G)` whenever it saves `NAND(x, x)` negation gates.
 
-### Choosing between the formula as written and the simplified one
+#### Choosing between the formula as written and the simplified one
 
 Flattening and reordering can, rarely, break a sharing that the formula as written
 had (8 random formulas out of 2000 got more gates). `OrigamiCircuit` therefore lays
@@ -47,7 +120,7 @@ whose layout fails is skipped. `--no-simplify` (CLI) / `simplify=False` (API)
 compiles the formula as written. `simplify.best_gate_tree` and `simplify.gate_count`
 give the gate-level choice without a layout.
 
-### Measured gain
+#### Measured gain
 
 Gate count after sharing, on 2000 random formulas over 4 variables: better in 69 %,
 equal in 31 %, worse in 0.4 % (before the both-versions choice); total gates
@@ -70,7 +143,7 @@ redundancy of this kind. Going further needs real minimisation (e.g. exhaustive
 search for a minimal NAND/NOR circuit, costed on the actual pattern: gates, twists
 and paper size), which is not done.
 
-## Layout fixes (`origami_logic/layout.py`)
+### Layout fixes (`origami_logic/layout.py`)
 
 The layout failed on about 3 % of random formulas (10 out of 300) even before this
 work; the simplified `leaf.cxt` formula exposed it. Two distinct bugs:
@@ -94,7 +167,7 @@ TRI elsewhere in the routing, not investigated. A formula that fails can now cos
 to 16 layout attempts instead of 4; formulas that succeed at the first attempt are
 not slowed down.
 
-## Tests
+### Tests
 
 `tests/test_origami_logic.py` (75 tests, all passing):
 
