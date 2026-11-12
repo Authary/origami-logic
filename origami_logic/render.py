@@ -160,6 +160,18 @@ class Style:
     # then no longer a foldable crease pattern, only a picture of the circuit)
     hide_junk: bool = False
     renderer: type | None = None  # SvgRenderer subclass (None: SvgRenderer)
+    # Printed page (width, height) in mm, e.g. PAGES["a4"]: the drawing is scaled
+    # to fit within the margins, in whichever orientation makes it larger, and lines
+    # and labels are kept at least min_line_mm / min_font_mm thick / high.
+    page: tuple[float, float] | None = None
+    page_margin: float = 10.0
+    min_line_mm: float = 0.1
+    min_font_mm: float = 2.5
+    vertical_input_labels: bool = False  # input labels written upwards, above the paper
+    input_font_size: float | None = None  # size of the input labels (None: font_size)
+
+
+PAGES = {"a4": (210.0, 297.0), "a3": (297.0, 420.0), "letter": (215.9, 279.4)}
 
 
 _VALLEY_DASH = "0.12 0.08"
@@ -232,6 +244,7 @@ class SvgRenderer:
         self.style = style
 
     def render(self, scene: Scene) -> str:
+        self.scene = scene
         out = self.header(scene)
         out += self.paper(scene.paper)
         out += self.signals(scene)
@@ -256,13 +269,36 @@ class SvgRenderer:
                 ys = [max(min(ys), min(z.imag for z in pts)), min(max(ys), max(z.imag for z in pts))]
         pad = self.style.pad
         y0 = min(ys) - pad - (self._legend_height(scene) if self._legend_items(scene) else 0)
-        return min(xs) - pad, max(xs) + pad, y0, max(ys) + pad
+        y1 = max(ys) + pad
+        if self.style.vertical_input_labels:
+            fs = self.style.input_font_size or self.style.font_size
+            y1 += max((_text_width(self.style.label(p.port, p.value), fs)
+                       for p in scene.ports if _is_input(p.port, scene)), default=0)
+        return min(xs) - pad, max(xs) + pad, y0, y1
+
+    def page_fit(self, scene: Scene) -> tuple[float, float, float]:
+        """Page width and height (mm, in the orientation chosen) and mm per unit."""
+        x0, x1, y0, y1 = self.bounds(scene)
+        m = self.style.page_margin
+        pw, ph = self.style.page
+        fits = [((w, h), min((w - 2 * m) / (x1 - x0), (h - 2 * m) / (y1 - y0)))
+                for w, h in ((pw, ph), (ph, pw))]
+        (w, h), k = max(fits, key=lambda f: f[1])
+        return w, h, k
 
     def header(self, scene: Scene) -> list[str]:
         x0, x1, y0, y1 = self.bounds(scene)
-        s = self.style.scale
-        out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{(x1 - x0) * s:.0f}" '
-               f'height="{(y1 - y0) * s:.0f}" viewBox="{x0} {-y1} {x1 - x0} {y1 - y0}">']
+        if self.style.page:   # centre the drawing on the page
+            w, h, k = self.page_fit(scene)
+            vw, vh = w / k, h / k
+            x0, y1 = x0 - (vw - (x1 - x0)) / 2, y1 + (vh - (y1 - y0)) / 2
+            x1, y0 = x0 + vw, y1 - vh
+            size = f'width="{w:g}mm" height="{h:g}mm"'
+        else:
+            s = self.style.scale
+            size = f'width="{(x1 - x0) * s:.0f}" height="{(y1 - y0) * s:.0f}"'
+        out = [f'<svg xmlns="http://www.w3.org/2000/svg" {size} '
+               f'viewBox="{x0} {-y1} {x1 - x0} {y1 - y0}">']
         if self.style.background:
             out.append(f'<rect x="{x0}" y="{-y1}" width="{x1 - x0}" height="{y1 - y0}" '
                        f'fill="{self.style.background}"/>')
@@ -373,21 +409,84 @@ class SvgRenderer:
         out = [f'<line x1="{a.real:.4f}" y1="{-a.imag:.4f}" x2="{tip.real:.4f}" '
                f'y2="{-tip.imag:.4f}" style="stroke:{st.port_color};stroke-width:{st.port_width}"/>']
         off = st.label_offset
+        if st.vertical_input_labels and _is_input(p.port, self.scene):
+            fs = st.input_font_size or st.font_size
+            z = complex(a.real + 0.35 * fs, a.imag + 0.4 + 0.3 * fs)  # above the edge
+            out.append(self.text(z, st.label(p.port, p.value), st.port_color, size=fs,
+                                 rotate=-90))
+            return out
         out.append(self.text(complex(a.real + off.real, a.imag + off.imag),
                              st.label(p.port, p.value), st.port_color))
         return out
 
     def text(self, z: complex, s: str, color: str, anchor: str | None = None,
-             size: float | None = None) -> str:
+             size: float | None = None, rotate: float = 0) -> str:
         st = self.style
         anchor = f' text-anchor="{anchor}"' if anchor else ""
+        rot = f' transform="rotate({rotate:g} {z.real:.3f} {-z.imag:.3f})"' if rotate else ""
         return (f'<text x="{z.real:.3f}" y="{-z.imag:.3f}" font-size="{size or st.font_size:g}" '
                 f'font-weight="{st.font_weight}" fill="{color}" '
-                f'font-family="{st.font_family}"{anchor}>{escape(s)}</text>')
+                f'font-family="{st.font_family}"{anchor}{rot}>{escape(s)}</text>')
+
+
+def _is_input(port: Port, scene: Scene) -> bool:
+    """Inputs enter from the top edge, going down (the output leaves at the bottom)."""
+    top = max(c.imag for c in scene.paper.corners)
+    return abs(port.direction + 1j) < 1e-9 and port.point.imag > top - 1
+
+
+def _text_width(s: str, size: float) -> float:
+    return 0.62 * size * len(s)   # rough, for a bold sans-serif
+
+
+def _labels_overlap(scene: Scene, st: Style) -> bool:
+    """Would the input labels, written horizontally, run into each other?"""
+    xs = sorted((p.port.point.real, st.label(p.port, p.value))
+                for p in scene.ports if _is_input(p.port, scene))
+    return any(x2 - x1 < st.label_offset.real + _text_width(s1, st.font_size) + 0.3 * st.font_size
+               for (x1, s1), (x2, _) in zip(xs, xs[1:]))
+
+
+def fit_to_page(scene: Scene, style: Style) -> tuple[Style, float]:
+    """The style with its lines and labels thickened to stay printable once the
+    drawing is scaled to style.page, and the scale (mm per unit)."""
+    base, st = style, style
+
+    def scale(st):
+        return (st.renderer or SvgRenderer)(st).page_fit(scene)[2]
+
+    # labels first: larger ones need more margin, which lowers the scale
+    for _ in range(6):
+        font = max(base.font_size, base.min_font_mm / scale(st))
+        st = replace(base, port_arrow=base.port_arrow * font / base.font_size,
+                     font_size=font, pad=max(base.pad, 1.5 * font))
+        if _labels_overlap(scene, st):
+            # upwards; if the inputs are closer than a line of text, smaller labels
+            xs = sorted(p.port.point.real for p in scene.ports if _is_input(p.port, scene))
+            gap = min((b - a for a, b in zip(xs, xs[1:])), default=font)
+            st = replace(st, vertical_input_labels=True,
+                         input_font_size=min(font, 0.85 * gap))
+    # then lines, which do not change the extent of the drawing
+    k = scale(st)
+    line = base.min_line_mm / k
+
+    def thick(ls):
+        if ls is None or ls.width >= line:
+            return ls
+        f = line / ls.width   # scale the dashes too, or they merge into a solid line
+        dash = " ".join(f"{float(d) * f:g}" for d in ls.dash.split()) if ls.dash else ""
+        return replace(ls, width=line, dash=dash)
+
+    st = replace(st, lines={r: thick(ls) for r, ls in st.lines.items()},
+                 paper_stroke=thick(st.paper_stroke), gadget_outline=thick(st.gadget_outline),
+                 port_width=max(st.port_width, line))
+    return st, k
 
 
 def to_svg(scene: Scene, style: str | Style | None = None) -> str:
     st = get_style(style)
+    if st.page:
+        st, _ = fit_to_page(scene, st)
     return (st.renderer or SvgRenderer)(st).render(scene)
 
 

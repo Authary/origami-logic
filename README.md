@@ -118,6 +118,14 @@ the circuit, no longer a foldable crease pattern (intersectors where a useful wi
 takes the shift are kept). A wire is junk when its value reaches neither a gate nor
 the output.
 
+`--page a4` (or `a3`, `letter`) fits the drawings on a printed page: scaled to the
+page within 10 mm margins, in whichever orientation makes them larger, with lines
+at least 0.1 mm thick and labels at least 2.5 mm high (input labels are written
+upwards when they would run into each other, and made smaller when the inputs are
+closer than that). The scale is printed, e.g. `page A4 landscape: 1 unit = 6.57 mm,
+wires 5.7 mm apart`; below a few millimetres between wires the pattern is a picture
+rather than something to fold by hand.
+
 Drawing is in three layers, in `render.py`:
 
 * a `Scene` (built by `OrigamiCircuit.scene`) holds *what* to draw: the paper,

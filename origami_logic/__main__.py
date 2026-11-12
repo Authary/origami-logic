@@ -11,7 +11,7 @@ from dataclasses import replace
 from .circuit import OrigamiCircuit
 from . import fca
 from .formula import to_text
-from .render import STYLES, svg_to_pdf
+from .render import PAGES, STYLES, SvgRenderer, fit_to_page, svg_to_pdf
 
 
 def _bool(s: str) -> bool:
@@ -66,6 +66,9 @@ def main(argv=None) -> int:
     ap.add_argument("--style", default="default", choices=list(STYLES),
                     help="drawing style: " + "; ".join(f"{s.name}: {s.description}"
                                                        for s in STYLES.values()))
+    ap.add_argument("--page", choices=list(PAGES), type=str.lower,
+                    help="fit the drawings on a printed page (orientation chosen to make "
+                         "them as large as possible, 10 mm margins)")
     ap.add_argument("--hide-junk", action="store_true",
                     help="leave the junk wires out of the drawings (nicer, but no longer "
                          "a foldable crease pattern)")
@@ -74,8 +77,9 @@ def main(argv=None) -> int:
     ap.add_argument("--check-all", action="store_true",
                     help="fold every input combination and compare with the formula")
     args = ap.parse_args(argv)
-    if args.hide_junk:
-        args.style = replace(STYLES[args.style], hide_junk=True)
+    if args.hide_junk or args.page:
+        args.style = replace(STYLES[args.style], hide_junk=args.hide_junk,
+                             page=PAGES[args.page] if args.page else None)
 
     if args.cxt:
         if args.formula is not None:
@@ -96,6 +100,12 @@ def main(argv=None) -> int:
     print(f"pattern: {len(circ.layout.inputs)} input wires, {len(circ.layout.gadgets)} gadgets, "
           f"{len(arr.vertices)} vertices, {len(arr.edges)} creases")
     _write(args, "_pattern", circ.svg(style=args.style), "all creases")
+    if args.page:
+        scene = circ.scene()
+        st, k = fit_to_page(scene, args.style)
+        w, h, _ = (st.renderer or SvgRenderer)(st).page_fit(scene)
+        print(f"page {args.page.upper()} {'landscape' if w > h else 'portrait'}: "
+              f"1 unit = {k:.3g} mm, wires {k * 3 ** 0.5 / 2:.2g} mm apart")
 
     if args.check_all:
         ok = True

@@ -276,3 +276,23 @@ def test_simplified_away_circuits_fold(text):
     for vals in itertools.product((False, True), repeat=len(circ.variables)):
         r = circ.fold(dict(zip(circ.variables, vals)))
         assert r.output == r.expected and r.output_forced
+
+
+# --- page fitting -------------------------------------------------------------------
+
+@pytest.mark.parametrize("text", ["a & b", "(a & b) | (c & d) | (a & c)"])
+def test_page_fit_a4(text):
+    import re
+    from dataclasses import replace as dc_replace
+    from origami_logic.render import DEFAULT, PAGES, SvgRenderer, fit_to_page
+    circ = OrigamiCircuit(text)
+    style = dc_replace(DEFAULT, page=PAGES["a4"])
+    svg = circ.svg(style=style)
+    w, h = (float(x) for x in re.search(r'width="([\d.]+)mm" height="([\d.]+)mm"', svg).groups())
+    assert sorted((w, h)) == [210, 297]
+    st, k = fit_to_page(circ.scene(), style)
+    x0, x1, y0, y1 = SvgRenderer(st).bounds(circ.scene())
+    assert (x1 - x0) * k <= w - 2 * st.page_margin + 1e-6
+    assert (y1 - y0) * k <= h - 2 * st.page_margin + 1e-6
+    widths = [ls.width for ls in st.lines.values() if ls is not None]
+    assert min(widths) * k >= st.min_line_mm - 1e-9

@@ -71,10 +71,12 @@ gate or input their value comes from and drawn on pastel bands coloured by sourc
 with a legend; junk wires are grey. `--hide-junk` leaves out junk wires and the
 gadgets serving only them, and crops the drawing (no longer a foldable pattern).
 
-## Session 3 — 2026-11-12: formula simplification and layout fixes
+## Session 3 — 2026-11-12: simplification, layout fixes, printing on a page
 
-A cheap simplification pass before the gate tree is built, and two fixes to the
-fan-out layout (commit `ed09d40`).
+A cheap simplification pass before the gate tree is built, two fixes to the fan-out
+layout (commit `ed09d40`), this work log (`460a89c`), and an option to fit the
+drawings on a printed page (see the end of this section). The repository has no git
+remote yet, so nothing has been pushed.
 
 ### Starting point
 
@@ -169,7 +171,7 @@ not slowed down.
 
 ### Tests
 
-`tests/test_origami_logic.py` (75 tests, all passing):
+`tests/test_origami_logic.py` (75 tests at that point, all passing):
 
 - `test_simplify_is_equivalent_and_never_larger`: 2000 random formulas; the
   simplified formula and the chosen gate tree are equivalent to the original, and
@@ -179,3 +181,39 @@ not slowed down.
   constant or loses variables still fold correctly;
 - `test_one_input_per_variable` now runs with `simplify=False`, since
   `(a & 1) | 1` simplifies to the constant `1` and no longer has an input `a`.
+
+### Fitting the drawings on a printed page (`--page`)
+
+`--page a4` (also `a3`, `letter`) scales and centres the SVG/PDF drawings on the
+page, within 10 mm margins, in whichever orientation (portrait or landscape) makes
+them larger; the PDFs come out at exactly the page size. Implemented in
+`origami_logic/render.py`: `Style.page` (page size in mm, from `PAGES`),
+`page_margin`, `min_line_mm`, `min_font_mm`, `SvgRenderer.page_fit` and
+`fit_to_page`; the CLI prints the resulting scale.
+
+Scaled down, large patterns would become invisible, so `fit_to_page` keeps them
+printable:
+
+- lines at least 0.1 mm thick, dashes scaled with them so valleys stay dashed;
+  line widths do not change the extent of the drawing, so they are set last, from
+  the final scale;
+- labels at least 2.5 mm high, with margins grown to match (computed iteratively,
+  since larger margins lower the scale);
+- input labels written upwards above the paper when they would run into each other,
+  and shrunk to the spacing of the inputs when these are closer than a line of
+  text. Inputs are recognised as ports going down from the top edge; the output,
+  which also goes down but at the bottom, keeps a horizontal label.
+
+Scales obtained:
+
+| example | page | 1 unit | between wires |
+|---|---|---|---|
+| `(a & b) \| ~c` | A4 landscape | 6.6 mm | 5.7 mm |
+| `quadrilaterals.cxt` | A4 portrait | 0.70 mm | 0.6 mm |
+| `leaf.cxt` | A4 landscape | 0.17 mm | 0.15 mm (input labels ≈ 0.9 mm) |
+
+Only small circuits stay foldable by hand on A4; for the others the page is a
+picture of the pattern. Splitting a large pattern into tiles over several pages is
+a possible next step. Checked visually on the three examples; test
+`test_page_fit_a4` checks the page size, that the drawing fits within the margins
+and the minimum line width (77 tests, all passing).
