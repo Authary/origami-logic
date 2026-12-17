@@ -8,7 +8,6 @@ the same inputs, so they agree, and the middle of the sheet goes up for 1 and do
 from __future__ import annotations
 
 import json
-import math
 from dataclasses import dataclass, replace
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -19,7 +18,6 @@ from ...errors import LayoutError
 from ...formula import Const, parse, variables
 from ...simplify import simplify as simplify_formula
 from ..base import ConstantFormula
-from ..rigid_pleat import geometry as geo
 from ..rigid_pleat.gates import GateSheet, crease
 from ..rigid_pleat.layout import End, Placed, Sheet, join, outline
 from ..rigid_pleat.layout import _build as build_circuit
@@ -31,9 +29,6 @@ SIX_ARMS_UP_TO = 8  # gates in the circuit; beyond, 4 arms keep the pattern legi
 MAX_GATES = 200     # copies included
 
 TABLE, INK = "#ddd2bf", "#3b3630"
-GROUND = (251, 246, 235)                            # panels between the pleats
-PLEAT = {1: (214, 158, 46), 0: (150, 164, 172), None: (236, 226, 204)}
-CENTRE = {1: (205, 83, 52), 0: (38, 84, 124), None: (236, 226, 204)}  # middle of a gate, by its value
 LIGHT = np.array([-0.45, 0.7, 0.55]) / np.linalg.norm([-0.45, 0.7, 0.55])
 
 
@@ -152,32 +147,23 @@ class TwistModel(RigidPleatModel):
     def to_svg(self, p: Pattern, env=None, width=1000.0) -> str:
         s = p.sheet
         if env is None:
-            X, gate_bits = np.c_[s.points, np.zeros(len(s.points))], None
+            X, st = np.c_[s.points, np.zeros(len(s.points))], None
         else:
             st = self.state(p, env)
             X, _ = self.pose(p, st, self.safe_angle(p, st))
-            gate_bits = [int(g.variant.line_value(*xy, g.variant.data.output) > 0)
-                         for g, xy in zip(s.gates, st.inputs)]
         half = np.abs(X[:, :2]).max() + 2.2
         k = width / (2 * half)
 
         def xy(q):
             return f"{(q[0] + half) * k:.2f},{(half - q[1]) * k:.2f}"
 
-        def bit(tag):  # of the pleat or the gate a panel belongs to
-            if tag is None or env is None:
-                return None
-            if tag[0] == "centre":
-                return gate_bits[tag[1]]
-            return int(s.gates[tag[1]].variant.line_value(*st.inputs[tag[1]], tag[2]) > 0)
-
+        colours = self.panel_colours(p, st)
         body = []
         if env is not None:  # shadow of the sheet
             rim = " ".join(xy(X[v] + (0.35, -0.5, 0)) for v in s.outline)
             body.append(f'<polygon points="{rim}" fill="{INK}" fill-opacity="0.28"/>')
         for n in sorted(range(len(s.panels)), key=lambda n: X[s.panels[n], 2].mean()):
-            q, tag = X[s.panels[n]], s.tags[n]
-            base = GROUND if tag is None else (CENTRE if tag[0] == "centre" else PLEAT)[bit(tag)]
+            q, base = X[s.panels[n]], colours[n]
             shade = 1.0
             if env is not None:
                 normal = sum(np.cross(q[i] - q[0], q[i + 1] - q[0]) for i in range(1, len(q) - 1))
@@ -206,22 +192,6 @@ class TwistModel(RigidPleatModel):
             f'<g stroke-width="{.02 * k:.3f}" stroke-linejoin="round">', *body, "</g>",
             f'<g fill="{INK}" font-family="Georgia, serif" font-style="italic" text-anchor="middle">',
             *labels, "</g>", "</svg>"])
-
-    def _input_ends(self, p: Pattern):
-        """(text, end, is it a variable) for every pleat end that is folded by hand."""
-        for e in p.sheet.ends:
-            g = p.sheet.gates[e.gate]
-            v = g.variant
-            if isinstance(v, Twist) or e.line == v.data.output:
-                continue
-            if e.line in v.data.constants:
-                yield str(v.constant), e, False
-                continue
-            which = "a" if v.line_of("a") == e.line else "b"
-            if which not in g.children:
-                node = getattr(g.node, which)
-                const = isinstance(node, Const)
-                yield str(int(node.value)) if const else node.name, e, not const
 
     def labels(self, p: Pattern):
         return [(t, tuple(p.sheet.points[e.t[0]])) for t, e, _ in self._input_ends(p)]

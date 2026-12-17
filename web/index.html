@@ -40,8 +40,16 @@ main { display:flex; align-items:center; justify-content:center; padding:24px; h
 #drawing { width:100%; height:100%; transition:opacity .2s; }
 #drawing.busy { opacity:.35; }
 #drawing svg { width:100%; height:100%; display:block; }
+#space { width:100%; height:100%; display:flex; flex-direction:column; }
+#view { flex:1; min-height:0; position:relative; background:#ddd2bf; border-radius:4px; overflow:hidden; }
+#view canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; }
+#view canvas + canvas { pointer-events:none; }
+.sliders { display:flex; flex-wrap:wrap; gap:4px 26px; padding-top:10px; align-items:center; }
+.sliders label { display:flex; align-items:center; gap:9px; margin:0; }
+.sliders input { width:130px; accent-color:var(--blue); }
+.sliders small { color:var(--soft); }
 @media (max-width:760px) { body { display:block; } aside { border:0; } main { height:100vw; position:static; } }
-@media print { aside { display:none; } body { display:block; background:none; } main { height:96vh; padding:0; }
+@media print { #space { display:none !important; } #drawing { display:block !important; } aside { display:none; } body { display:block; background:none; } main { height:96vh; padding:0; }
   * { print-color-adjust:exact; -webkit-print-color-adjust:exact; } }
 </style>
 </head>
@@ -65,7 +73,7 @@ main { display:flex; align-items:center; justify-content:center; padding:24px; h
   <fieldset><legend>Inputs (click to switch)</legend>
     <div class="row inputs" id="inputs" style="margin-top:0"></div>
   </fieldset>
-  <div class="row"><button id="flat" disabled>Show the crease pattern</button></div>
+  <div class="row"><button id="flat" disabled>Show the crease pattern</button><button id="in3d" disabled>Show in 3D</button></div>
 
   <label>Save</label>
   <div class="row" style="margin-top:0">
@@ -78,9 +86,20 @@ main { display:flex; align-items:center; justify-content:center; padding:24px; h
   <p id="status" role="status">Loading (a few seconds, longer the first time)…</p>
   <ul id="notes"></ul>
 </aside>
-<main><div id="drawing" class="busy"></div></main>
+<main>
+  <div id="drawing" class="busy"></div>
+  <div id="space" hidden>
+    <div id="view"></div>
+    <div class="sliders">
+      <label>Folding <input type="range" id="folding" min="0" max="1" step="any" value="1"></label>
+      <label>Heights <input type="range" id="heights" min="1" max="5" step="0.5" value="1"> <span id="times">×1</span></label>
+      <small>Drag to turn, scroll to zoom, double-click to reset.</small>
+    </div>
+  </div>
+</main>
 
 <script type="module">
+import { View3D, supported } from "./view3d.js";
 const $ = id => document.getElementById(id);
 const worker = new Worker(new URL("worker.js", import.meta.url), { type: "module" });
 const waiting = new Map();
@@ -94,6 +113,7 @@ const python = (call, ...args) => new Promise(done => {
 
 const EXAMPLES = ["a ^ b", "(a & b) | (b & c) | (a & c)", "a <-> (b <-> c)", "((a -> b) -> a) & (c | ~d)"];
 let env = {}, names = {}, pattern = null, folded = null, showFlat = false, latest = 0;
+let in3d = false, view = null;  // is the 3D view wanted; the view, once opened
 
 function fail(text) { $("status").className = "error"; $("status").textContent = text; $("drawing").classList.remove("busy"); }
 function say(text) { $("status").className = ""; $("status").textContent = text; }
@@ -105,17 +125,38 @@ function draw() {
   if (!svg.getAttribute("viewBox"))
     svg.setAttribute("viewBox", `0 0 ${parseFloat(svg.getAttribute("width"))} ${parseFloat(svg.getAttribute("height"))}`);
   $("drawing").classList.remove("busy");
+  const open = space();
+  $("drawing").hidden = open; $("space").hidden = !open;
+  $("in3d").textContent = open ? "Show the drawing" : "Show in 3D";
   $("flat").textContent = showFlat ? "Show the folded state" : "Show the crease pattern";
   for (const b of ["flat", "svg", "pdf", "fold", "simulate"]) $(b).disabled = !folded;
+  $("in3d").disabled = !folded;
   $("notes").replaceChildren(...[...pattern.notes, ...(folded?.notes ?? [])].map(t =>
     Object.assign(document.createElement("li"), { textContent: t })));
+}
+
+/** Is the 3D view open? The crease pattern is always a drawing, and flat folding has no 3D view. */
+const space = () => in3d && !showFlat && !!folded && has3d();
+const has3d = () => $("model").selectedOptions[0]?.dataset.scene === "true" && supported();
+
+/** Put the current folding in the 3D view, folding it from flat. */
+async function load3d(me) {
+  const scene = await python("scene", JSON.stringify(env));
+  if (me !== latest || !space()) return;
+  if (scene.error) return fail(scene.error);
+  view ??= new View3D($("view"));
+  view.animation = null;
+  view.fold = 0;
+  view.show(scene);
+  view.animate(Number($("folding").value), 600);
 }
 
 async function compile() {
   const me = ++latest;
   say("Folding… (large formulas can take a minute)"); $("drawing").classList.add("busy");
   $("styleBox").hidden = $("model").selectedOptions[0]?.dataset.styles !== "true";
-  for (const b of ["flat", "svg", "pdf", "fold", "simulate"]) $(b).disabled = true;
+  for (const b of ["flat", "svg", "pdf", "fold", "simulate", "in3d"]) $(b).disabled = true;
+  $("in3d").hidden = !has3d();
   $("inputs").replaceChildren();
   const r = await python("compile", $("formula").value, $("model").value, $("style").value);
   if (me !== latest) return;
@@ -134,6 +175,7 @@ async function compile() {
 async function refold() {
   const me = ++latest;
   $("drawing").classList.add("busy");
+  if (space()) view?.animate(0, 300);  // unfold while the next folding is computed
   const r = await python("fold", JSON.stringify(env));
   if (me !== latest) return;
   if (r.error) return fail(r.error);
@@ -141,6 +183,7 @@ async function refold() {
   if (r.ok) say(`The paper says ${r.output ? "true" : "false"}.`);
   else fail("The folding does not give the formula's value: please report this.");
   draw();
+  if (space()) load3d(me);
 }
 
 function save(text, type, name) {
@@ -152,7 +195,10 @@ function save(text, type, name) {
 $("go").onclick = () => { names = {}; compile(); };
 $("formula").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("go").click(); } };
 $("model").onchange = $("style").onchange = compile;
-$("flat").onclick = () => { showFlat = !showFlat; draw(); };
+$("flat").onclick = () => { showFlat = !showFlat; draw(); if (space()) load3d(latest); };
+$("in3d").onclick = () => { in3d = !space(); if (in3d) showFlat = false; draw(); if (in3d) load3d(latest); };
+$("folding").oninput = e => { if (view) { view.animation = null; view.setFold(Number(e.target.value)); } };
+$("heights").oninput = e => { $("times").textContent = "×" + e.target.value; view?.setHeights(Number(e.target.value)); };
 $("svg").onclick = () => save((showFlat ? pattern : folded).svg, "image/svg+xml", showFlat ? "pattern.svg" : "folded.svg");
 $("fold").onclick = () => save(JSON.stringify(folded.fold), "application/json", "folded.fold");
 $("pdf").onclick = () => window.print();
@@ -186,6 +232,7 @@ else {
   $("model").append(...info.models.map(m => {
     const o = new Option(m.description, m.name);
     o.dataset.styles = m.styles;
+    o.dataset.scene = m.scene;
     return o;
   }));
   $("model").value = "twist";

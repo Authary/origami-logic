@@ -5,7 +5,7 @@ from __future__ import annotations
 import cmath
 import math
 import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from xml.sax.saxutils import escape
 
 import numpy as np
@@ -13,8 +13,8 @@ import numpy as np
 from ...errors import LayoutError
 from ...formula import Const, Expr, assignments, evaluate, parse, variables
 from ...simplify import simplify as simplify_formula
-from ..base import Capabilities, ConstantFormula, FoldingModel, Reading
-from .tree import Literal, Node, to_gate_tree
+from ..base import SCENE_STEPS, Capabilities, ConstantFormula, FoldingModel, Reading
+from .tree import Literal, to_gate_tree
 from .layout import CENTRE, COPIES, HALF, RADIUS, SHRINK, Spot, gates, spots
 from .vertex import GATES, INPUTS, crease_rotation, foldable_sets, folds
 
@@ -372,6 +372,32 @@ class BlossomModel(FoldingModel):
                                     "frame_inherit": True, "vertices_coords": P,
                                     "frame_title": " ".join(f"{a}={int(b)}" for a, b in env.items())}]
         return fold
+
+    def scene(self, p: Pattern, env) -> dict:
+        t = self.folds(p, env)
+        steps = [self.to_fold(replace(p, strength=[x * k for x in p.strength]), env) for k in SCENE_STEPS]
+        f = steps[-1]
+        creases = [i for i, kind in enumerate(f["edges_assignment"]) if kind in "MV"]
+        V = np.array(f["vertices_coords"])
+
+        def index(z):
+            return int(np.argmin(np.abs(V @ (1, 1j) - z)))
+
+        colours, labels = [], []
+        for c in range(COPIES):
+            w = cmath.exp(2j * math.pi * c / COPIES)
+            for q in p.panels:
+                if q.kind != "CENTRE" or not c:
+                    on = abs(t[q.spot][0]) > 1e-12
+                    colours += [COLOURS[q.kind][0 if on else 1]] * (len(q.points) - 2)
+            for s in p.spots:
+                if isinstance(s.node, Literal):
+                    parent = 0j if s.parent < 0 else p.spots[s.parent].at
+                    labels.append([str(s.node), [index(s.at * w)], [index(parent * w)]])
+        return {"points": V.round(6).tolist(), "faces": f["faces_vertices"], "colours": colours,
+                "creases": [f["edges_vertices"][i] for i in creases],
+                "angles": [[round(g["edges_foldAngle"][i], 4) for i in creases] for g in steps],
+                "labels": labels, "turn": 90}
 
     def _crease_edges(self, p: Pattern, t):
         """The creases cut at the corners of the panels: (ends, direction, fold angle)."""

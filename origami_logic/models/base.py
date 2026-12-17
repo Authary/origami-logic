@@ -10,6 +10,9 @@ from ..errors import LayoutError  # noqa: F401  (raised by compile)
 from ..formula import assignments
 
 
+SCENE_STEPS = (0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0)  # of the folding, from flat
+
+
 @dataclass(frozen=True)
 class Capabilities:
     """What a model can and cannot do, so that shared code never has to guess."""
@@ -72,6 +75,15 @@ class FoldingModel(ABC):
     @abstractmethod
     def to_fold(self, pattern, env=None) -> dict:
         """The same in the FOLD format."""
+
+    def scene(self, pattern, env) -> dict | None:
+        """What a 3D view needs, or None for a model without one. The viewer places the panels:
+
+        points: the flat sheet; faces: its panels, counterclockwise; colours: theirs, as RGB;
+        creases: pairs of points; angles: for each of SCENE_STEPS, the angle of every crease in
+        degrees, positive for valleys; labels: (text, points at the tip, points behind it);
+        turn: angle in degrees by which the drawings are turned."""
+        return None
 
     def folding_notes(self, pattern, env) -> list[str]:
         """Remarks on the folding for these inputs."""

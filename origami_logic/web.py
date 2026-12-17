@@ -8,6 +8,7 @@ import json
 from . import fca
 from .errors import FormulaError, LayoutError
 from .models import MODELS, ConstantFormula, get_model
+from .models.base import FoldingModel
 from .render import STYLES
 
 _current = None  # (model, pattern, drawing options) last compiled
@@ -26,7 +27,8 @@ def _api(f):
 @_api
 def info():
     models = [get_model(name) for name in MODELS]
-    return {"models": [{"name": m.name, "description": m.description, "styles": m.styles}
+    return {"models": [{"name": m.name, "description": m.description, "styles": m.styles,
+                        "scene": type(m).scene is not FoldingModel.scene}
                        for m in models],
             "styles": [{"name": s.name, "description": s.description} for s in STYLES.values()]}
 
@@ -63,3 +65,10 @@ def fold(env_json: str):
     r = model.read(pattern, env)
     return {"svg": model.to_svg(pattern, env, **drawing), "output": r.output, "ok": r.ok,
             "notes": model.folding_notes(pattern, env), "fold": model.to_fold(pattern, env)}
+
+
+@_api
+def scene(env_json: str):
+    """For the 3D view; asked for only when it is open."""
+    model, pattern, _ = _current
+    return model.scene(pattern, {k: bool(v) for k, v in json.loads(env_json).items()})

@@ -38,7 +38,7 @@ def test_context_and_info():
 
 def test_build(tmp_path):
     site = build_web.build(tmp_path / "site")
-    assert (site / "index.html").exists() and (site / "worker.js").exists()
+    assert all((site / f).exists() for f in ("index.html", "worker.js", "view3d.js"))
     names = zipfile.ZipFile(site / "origami_logic.zip").namelist()
     assert "origami_logic/web.py" in names
     assert "origami_logic/models/rigid_pleat/gates.json" in names

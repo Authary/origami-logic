@@ -82,16 +82,17 @@ def triangulate(poly) -> list[tuple[int, int, int]]:
     return out
 
 
-def hinge(origin, towards, angle):
-    """Rotation by angle about the line origin->towards in the z=0 plane, as (R, shift)."""
-    ox, oy = origin
-    x, y = towards[0] - ox, towards[1] - oy
-    n = math.hypot(x, y)
-    x, y, c, s = x / n, y / n, math.cos(angle), math.sin(angle)
+def hinges(origins, towards, angles):
+    """Rotations by these angles about the lines origin->towards in the z=0 plane, as (R, shift):
+    arrays (n, 3, 3) and (n, 3)."""
+    d = towards - origins
+    x, y = (d / np.linalg.norm(d, axis=1)[:, None]).T
+    c, s = np.cos(angles), np.sin(angles)
     o = 1 - c
-    R = np.array([[c + x * x * o, x * y * o, y * s], [x * y * o, c + y * y * o, -x * s], [-y * s, x * s, c]])
-    a = np.array([ox, oy, 0.0])
-    return R, a - R @ a
+    R = np.array([[c + x * x * o, x * y * o, y * s], [x * y * o, c + y * y * o, -x * s],
+                  [-y * s, x * s, c]]).transpose(2, 0, 1)
+    a = np.c_[origins, np.zeros(len(origins))]
+    return R, a - np.einsum("nij,nj->ni", R, a)
 
 
 def triangles_collide(tri_panels, tris, points, touching, eps=1e-7) -> bool:

@@ -268,3 +268,10 @@ gates (flat, rigid, others later), and an optional folding simulator.
   work if pre-creased (300 runs of 300); circuits of two levels often get stuck, even when every
   gate is worked from the tips to the centre, and small errors on a 0 are amplified by the AND
   (output 2 sqrt(ab)), which sometimes gave a false pop.
+- **3D view in the page** (`web/view3d.js`, `FoldingModel.scene`): in Origami Simulator all inputs
+  looked alike, since it cannot take our colours and the heights are small. Python sends
+  the flat sheet and the crease angles at 8 steps; JavaScript places the panels and
+  interpolates, and draws only when something changes. Headless Chrome, without a graphics card:
+  16 to 20 ms per frame, 17 to 43 ms with the page's processor slowed 6 times, nothing when idle. The wait
+  after switching an input is Python's: placing the panels in batches (`Hinges`) cut it by 40 to 55 %
+  for the twist mandala, to 0.5 s for a small formula and 8 s for `leaf`.

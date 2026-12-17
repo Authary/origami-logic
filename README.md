@@ -40,6 +40,11 @@ loaded from the jsDelivr CDN) and formulas and contexts stay there. The exceptio
 button *Simulate in 3D*, which sends the folding to the page of
 [Origami Simulator](https://origamisimulator.org).
 
+*Show in 3D* opens the folding in the page itself (every model but `flat`): drag to turn it,
+scroll to zoom, and use the sliders to fold it from flat or to exaggerate the heights. It refolds
+when an input is switched. It needs WebGL 2, which current browsers have; nothing is sent
+to another site.
+
 ## Folding models
 
 `--model NAME` chooses how the paper computes:

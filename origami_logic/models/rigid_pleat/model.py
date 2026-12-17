@@ -1,19 +1,55 @@
 """Rigid pleat model: bits are steps in the paper, gates are rings of crossing pleats."""
 from __future__ import annotations
 import math
-from collections import Counter, deque
+from collections import Counter
 from dataclasses import dataclass
 import numpy as np
 from ... import formula as F
 from ...simplify import simplify as simplify_formula
-from ..base import Capabilities, ConstantFormula, FoldingModel, Reading
+from ..base import SCENE_STEPS, Capabilities, ConstantFormula, FoldingModel, Reading
 from . import geometry as geo
 from .gates import crease
 from .layout import Sheet, build
 from .tree import gate_count, leaves, to_gate_tree
 
 
+# colours of the panels, by the bit they carry
+GROUND = (251, 246, 235)                            # panels between the pleats
+PLEAT = {1: (214, 158, 46), 0: (150, 164, 172), None: (236, 226, 204)}
+CENTRE = {1: (205, 83, 52), 0: (38, 84, 124), None: (236, 226, 204)}  # middle of a gate, by its value
 EXPORT_ANGLE = 60  # degrees, sharpest crease of the exported foldings
+
+
+class Hinges:
+    """The creases as pairs of panels, in arrays, to place all the panels at once (see `pose`)."""
+
+    def __init__(self, s: Sheet, twin: dict, base: int):
+        self.creases = sorted(s.creases)
+        index = {c: i for i, c in enumerate(self.creases)}
+        rows, leaving = [], [[] for _ in s.panels]
+        for n, panel in enumerate(s.panels):
+            for a, b in zip([panel[-1], *panel], panel):
+                m = twin.get((b, a))
+                if m is not None:
+                    leaving[n].append(len(rows))
+                    rows.append((n, m, a, b, index[crease(a, b)]))
+        self.start, self.end, self.a, self.b, self.crease = np.array(rows, int).reshape(-1, 5).T
+        # a tree from the base panel, level by level
+        self.levels, seen, front = [], {base}, [base]
+        while front:
+            level = []
+            for n in front:
+                for i in leaving[n]:
+                    if rows[i][1] not in seen:
+                        seen.add(rows[i][1])
+                        level.append(i)
+            front = [rows[i][1] for i in level]
+            if level:
+                self.levels.append(np.array(level))
+        # corners of the panels, the last one repeated to have as many everywhere
+        most = max(map(len, s.panels))
+        self.ids = np.array([list(p) + [p[-1]] * (most - len(p)) for p in s.panels])
+        self.corners = np.concatenate([s.points[self.ids], np.zeros((*self.ids.shape, 1))], 2)
 
 
 @dataclass
@@ -31,6 +67,7 @@ class Pattern:
         self.triangle_panel = np.array([n for n, ts in enumerate(local) for _ in ts])
         level = [n for n, t in enumerate(s.tags) if (t is None or t[0] == "centre")]
         self.base_panel = max(level, key=lambda n: geo.area(s.points[s.panels[n]]))
+        self.hinges = Hinges(s, self.twin, self.base_panel)
         n = len(s.panels)
         self.touching = np.eye(n, dtype=bool)
         for (a, b), k in self.twin.items():
@@ -130,30 +167,28 @@ class RigidPleatModel(FoldingModel):
         """3D vertices when the sharpest crease is folded by `sharpest` degrees, and the largest
         disagreement between neighbouring panels (zero, up to rounding, for a rigid folding)."""
         s, k = p.sheet, math.tan(math.radians(sharpest) / 2)
-        place = {p.base_panel: (np.eye(3), np.zeros(3))}
-        queue, gap = deque([p.base_panel]), 0.0
-        while queue:
-            n = queue.popleft()
-            R0, o0 = place[n]
-            panel = s.panels[n]
-            for i in range(len(panel)):
-                a, b = panel[i - 1], panel[i]
-                m = p.twin.get((b, a))
-                if m is None:
-                    continue
-                R, o = geo.hinge(s.points[b], s.points[a], 2 * math.atan(st.values[crease(a, b)] * k))
-                R, o = R0 @ R, R0 @ o + o0
-                if m in place:
-                    q = np.c_[s.points[s.panels[m]], np.zeros(len(s.panels[m]))]
-                    gap = max(gap, np.abs(q @ R.T + o - q @ place[m][0].T - place[m][1]).max())
-                else:
-                    place[m] = (R, o)
-                    queue.append(m)
+        h = p.hinges
+        values = np.array([st.values[c] for c in h.creases])
+        R1, o1 = geo.hinges(s.points[h.b], s.points[h.a], 2 * np.arctan(values[h.crease] * k))
+        n = len(s.panels)
+        R, o = np.empty((n, 3, 3)), np.zeros((n, 3))
+        R[p.base_panel] = np.eye(3)
+
+        def across(i):  # motions of the panels reached through these hinges
+            R0, o0 = R[h.start[i]], o[h.start[i]]
+            return R0 @ R1[i], np.einsum("nij,nj->ni", R0, o1[i]) + o0
+
+        for level in h.levels:
+            R[h.end[level]], o[h.end[level]] = across(level)
+
+        def corners(R, o, panels):
+            return np.einsum("nij,nkj->nki", R, h.corners[panels]) + o[:, None]
+
+        every = np.arange(len(h.end))
+        gap = np.abs(corners(*across(every), h.end) - corners(R[h.end], o[h.end], h.end)).max() if len(every) else 0.0
         X = np.zeros((len(s.points), 3))
-        for n, (R, o) in place.items():
-            q = np.c_[s.points[s.panels[n]], np.zeros(len(s.panels[n]))]
-            X[s.panels[n]] = q @ R.T + o
-        return X, gap
+        X[h.ids] = corners(R, o, np.arange(n))
+        return X, float(gap)
 
     def collides(self, p: Pattern, X) -> bool:
         return geo.triangles_collide(p.triangle_panel, p.triangles, X, p.touching)
@@ -243,6 +278,44 @@ class RigidPleatModel(FoldingModel):
             mid = (s.points[e.t[0]] + s.points[e.t[1]]) / 2
             out.append((text, tuple(mid + 0.9 * w * np.array([math.cos(e.angle), math.sin(e.angle)]))))
         return out
+
+    def panel_colours(self, p: Pattern, st: FoldState | None) -> list[tuple]:
+        """Colour of every panel: of the value of its gate, of the bit of its pleat, or neutral."""
+        def bit(tag):
+            if st is None:
+                return None
+            v = p.sheet.gates[tag[1]].variant
+            return int(v.line_value(*st.inputs[tag[1]], v.data.output if tag[0] == "centre" else tag[2]) > 0)
+        return [GROUND if t is None else (CENTRE if t[0] == "centre" else PLEAT)[bit(t)]
+                for t in p.sheet.tags]
+
+    def _input_ends(self, p: Pattern):
+        """(text, end, is it a variable) for every pleat end that is folded by hand."""
+        for e in p.sheet.ends:
+            g = p.sheet.gates[e.gate]
+            v = g.variant
+            if g.node is None or e.line == v.data.output:
+                continue
+            if e.line in v.data.constants:
+                yield str(v.constant), e, False
+                continue
+            which = "a" if v.line_of("a") == e.line else "b"
+            if which not in g.children:
+                node = getattr(g.node, which)
+                const = isinstance(node, F.Const)
+                yield str(int(node.value)) if const else node.name, e, not const
+
+    def scene(self, p: Pattern, env) -> dict:
+        st, s = self.state(p, env), p.sheet
+        edges = sorted(s.creases)
+        values = np.array([st.values[e] for e in edges])
+        # every fold angle follows from the sharpest one: the motion is exact at each step
+        k = [math.tan(math.radians(self.safe_angle(p, st) * t) / 2) for t in SCENE_STEPS]
+        return {"points": s.points.round(5).tolist(), "faces": [list(map(int, f)) for f in s.panels],
+                "colours": self.panel_colours(p, st), "creases": [list(map(int, e)) for e in edges],
+                "angles": [np.degrees(2 * np.arctan(values * x)).round(4).tolist() for x in k],
+                "labels": [[t, list(map(int, e.t)), list(map(int, e.v))]
+                           for t, e, by_hand in self._input_ends(p) if by_hand], "turn": 0}
 
     def to_fold(self, p: Pattern, env=None, sharpest=None) -> dict:
         """By default, folded as far as EXPORT_ANGLE, or less if the panels would collide."""
