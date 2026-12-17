@@ -2,22 +2,27 @@
 
 from __future__ import annotations
 
+import itertools
 from dataclasses import dataclass
 
 from lark import Lark, Transformer
+from lark.exceptions import UnexpectedInput
+
+from .errors import FormulaError
 
 GRAMMAR = r"""
 ?start: iff
-?iff: imp (("<->" | "<=>" | "↔" | "iff") imp)*         -> iff_chain
-?imp: or_ (("->" | "=>" | "→" | "implies") imp)?        -> imp_chain
-?or_: xor (("|" | "∨" | "or" | "+") xor)*               -> or_chain
+?iff: imp (("<->" | "<=>" | "↔" | "⇔" | "≡" | "iff") imp)*         -> iff_chain
+?imp: or_ (("->" | "=>" | "→" | "⇒" | "⊃" | "implies") imp)?        -> imp_chain
+?or_: xor (("|" | "||" | "∨" | "or" | "+") xor)*               -> or_chain
 ?xor: and_ (("^" | "⊕" | "xor") and_)*                  -> xor_chain
-?and_: nand_ (("&" | "∧" | "and" | "*") nand_)*          -> and_chain
+?and_: nand_ (("&" | "&&" | "∧" | "and" | "*") nand_)*          -> and_chain
 ?nand_: unary (("nand" | "↑") unary)?                    -> nand_op
       | unary "nor" unary                                -> nor_op
 ?unary: ("~" | "!" | "¬" | "not" | "-") unary            -> neg
       | atom
 ?atom: "(" iff ")"
+     | "[" iff "]"
      | CONST                                             -> const
      | NAME                                              -> var
 CONST.2: /(?i:true|false)\b/ | "1" | "0" | "⊤" | "⊥"
@@ -101,7 +106,16 @@ _parser = Lark(GRAMMAR, parser="lalr")
 
 
 def parse(text: str) -> Expr:
-    return _Build().transform(_parser.parse(text))
+    try:
+        tree = _parser.parse(text)
+    except UnexpectedInput as e:
+        at = min(e.pos_in_stream, len(text)) if (e.pos_in_stream or 0) >= 0 else len(text)
+        if getattr(getattr(e, "token", None), "type", None) == "$END":
+            raise FormulaError("the formula is empty" if not text.strip()
+                               else f"the formula stops too early: {text}") from None
+        raise FormulaError(f"cannot read the formula at column {at + 1}:\n"
+                           f"  {text}\n  {' ' * at}^") from None
+    return _Build().transform(tree)
 
 
 def variables(e: Expr) -> list[str]:
@@ -118,6 +132,12 @@ def variables(e: Expr) -> list[str]:
 
     walk(e)
     return list(seen)
+
+
+def assignments(names: list[str]):
+    """Every way to give the names a truth value."""
+    for bits in itertools.product((False, True), repeat=len(names)):
+        yield dict(zip(names, bits))
 
 
 def evaluate(e: Expr, env: dict[str, bool]) -> bool:

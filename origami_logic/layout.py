@@ -29,6 +29,7 @@ import math
 from dataclasses import dataclass, field
 
 from . import gadgets as G
+from .errors import LayoutError
 from .formula import Const, Expr, Op, Var
 from .geometry import SQRT3, WIRE_SPACING, ConvexPaper, cross, dot, unit
 from .pattern import MOUNTAIN, VALLEY, Crease, Gadget, Port
@@ -74,9 +75,17 @@ class Wire:
     # pieces of one routed wire (split at the intersectors where it takes the shift)
     # share a route number
     route: int = field(default_factory=lambda: next(_route_ids))
+    _visible: tuple | None = field(default=None, init=False, repr=False, compare=False)
 
     def visible(self) -> list[tuple[complex, complex]]:
         """Pieces of the mountain line outside the cut disks."""
+        # asked again and again while routing: kept until the wire changes
+        key = (self.start, self.end, self.cuts)
+        if self._visible is None or self._visible[0] != key:
+            self._visible = (key, self._compute_visible())
+        return self._visible[1]
+
+    def _compute_visible(self) -> list[tuple[complex, complex]]:
         pieces = [(self.start, self.end)]
         for c, r in self.cuts:
             new = []
@@ -393,10 +402,6 @@ def _leaf_name(leaf: Expr) -> str:
 
 
 # --- junk routing --------------------------------------------------------------
-
-
-class LayoutError(RuntimeError):
-    pass
 
 
 def _ray_exit(p: complex, d: complex, paper: ConvexPaper) -> float:

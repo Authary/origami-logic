@@ -1,0 +1,114 @@
+"""The interface shared by the folding models, and the command line that uses it."""
+
+import hashlib
+import json
+
+import pytest
+
+from origami_logic.__main__ import main
+from origami_logic.errors import FormulaError
+from origami_logic.formula import parse
+from origami_logic.models import MODELS, ConstantFormula, get_model
+
+# SHA-256 of the flat model's crease patterns, taken before the models were separated.
+# A change here means that the flat model draws something else: intended or not?
+FLAT_PATTERNS = {
+    "a ^ b":
+        "9d9c3b6da51d94619498312446af67de07db13353e8b58ded4ba6022c5401462",
+    "~(a & (b | ~c)) | (d & e)":
+        "64f77accbd1b878923544a00bd697c259a0eb31113684b6691c0098abe511663",
+    "a -> b -> c":
+        "18cee17a2a5c10f092d7add55d146d1ce64ecdc3599744312c4a9758b42a5d72",
+    "(a & b) | (a & c)":
+        "8a0c840b72c60ab46385a81b2862247d740aab1c965c21737dcd66a1f7e285d2",
+    "a":
+        "1195795a8dbc7414386e817755407a87f449f73585971220df1c4fa84d886fd7",
+}
+
+
+@pytest.mark.parametrize("formula", FLAT_PATTERNS)
+def test_flat_patterns_unchanged(formula):
+    model = get_model("flat")
+    svg = model.to_svg(model.compile(formula))
+    assert hashlib.sha256(svg.encode()).hexdigest() == FLAT_PATTERNS[formula]
+
+
+@pytest.mark.parametrize("name", MODELS)
+def test_model_contract(name):
+    model = get_model(name)
+    assert model.name == name and model.description
+    p = model.compile("(a -> b) & ~c")
+    assert p.variables == ["a", "b", "c"]
+    assert model.describe(p)
+    assert model.verify(p) == []
+    rows = list(model.readings(p))
+    assert len(rows) == 8 and all(r.ok for _, r in rows)
+    env = {"a": True, "b": True, "c": False}
+    assert model.read(p, env).output is True
+    assert "<svg" in model.to_svg(p) and model.to_svg(p) != model.to_svg(p, env)
+    fold = json.loads(json.dumps(model.to_fold(p, env)))
+    assert {"M", "V", "B"} <= set(fold["edges_assignment"])
+    with pytest.raises(FormulaError):
+        model.compile("a & (b")
+    with pytest.raises(ValueError, match="missing"):
+        model.read(p, {"a": True})
+
+
+def test_rigid_export_stops_before_collisions():
+    model = get_model("rigid-pleat")
+    p = model.compile("(a -> b) & (b -> c) & (c -> d)")
+    for env, _ in model.readings(p):
+        fold = model.to_fold(p, env)
+        sharpest = max(map(abs, fold["edges_foldAngle"]))
+        if sharpest == 0:
+            assert "collide" in model.folding_notes(p, env)[0]
+            continue
+        assert sharpest <= 60 + 1e-9
+        assert not model.collides(p, model.pose(p, model.state(p, env), sharpest)[0])
+
+
+@pytest.mark.parametrize("text, same", [
+    ("a && b || c", "(a & b) | c"), ("[a ∧ b] ⇒ c", "(a & b) -> c"),
+    ("a ⊃ b ⊃ c", "a -> (b -> c)"), ("a ⇔ b", "a <-> b"), ("a ≡ b", "a <-> b")])
+def test_symbol_aliases(text, same):
+    assert parse(text) == parse(same)
+
+
+@pytest.mark.parametrize("bad, message", [
+    ("", "empty"), ("a &", "too early"), ("(a", "too early"), ("a b", "column 3"),
+    ("a # b", "column 3"), ("a)", "column 2")])
+def test_formula_errors(bad, message):
+    with pytest.raises(FormulaError, match=message):
+        parse(bad)
+
+
+def test_rigid_command_line(tmp_path, capsys):
+    out = str(tmp_path / "r")
+    assert main(["(a -> b) & (b -> c)", "a=1", "b=0", "c=1", "--model", "rigid-pleat",
+                 "--check-all", "-o", out]) == 0
+    text = capsys.readouterr().out
+    assert "b (2 pleats)" in text
+    assert "all input combinations fold correctly" in text
+    assert "the rigid panels fit together" in text
+    assert "output pleat: False (formula: False)" in text
+    assert sorted(f.name for f in tmp_path.iterdir()) == [
+        "r_folded.fold", "r_folded.svg", "r_pattern.svg"]
+
+
+def test_rigid_from_context(tmp_path, capsys):
+    out = str(tmp_path / "r")
+    assert main(["--cxt", "examples/numbers.cxt", "even", "prime", "--model", "rigid-pleat",
+                 "-o", out]) == 0
+    assert "formula: " in capsys.readouterr().out
+
+
+def test_command_line_errors(tmp_path, capsys):
+    out = str(tmp_path / "r")
+    assert main(["a &", "-o", out]) == 2
+    assert main(["a | 1", "--model", "rigid-pleat", "-o", out]) == 0
+    assert "always 1" in capsys.readouterr().out
+    for bad in (["a ^ b", "a=1", "-o", out],
+                ["a ^ b", "--model", "rigid-pleat", "--style", "mono", "-o", out]):
+        with pytest.raises(SystemExit):
+            main(bad)
+    assert not (tmp_path / "r_folded.svg").exists()

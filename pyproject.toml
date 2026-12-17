@@ -1,13 +1,15 @@
 [project]
 name = "origami-logic"
 version = "0.1.0"
-description = "Compile Boolean formulas into flat-origami crease patterns (Hull & Zakharevich gadgets)"
+description = "Compile Boolean formulas into origami crease patterns, with interchangeable folding models"
 requires-python = ">=3.10"
-dependencies = ["python-sat", "lark"]
+license = {text = "MIT"}
+dependencies = ["python-sat", "lark", "numpy"]
 
 [project.optional-dependencies]
 test = ["pytest"]
 pdf = ["cairosvg"]
+design = ["scipy"]  # tools/design_*.py: new gates and twists for the pleat models
 
 [project.scripts]
 origami-logic = "origami_logic.__main__:main"
@@ -17,4 +19,8 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["origami_logic"]
+packages = ["origami_logic", "origami_logic.models", "origami_logic.models.rigid_pleat", "origami_logic.models.twist", "origami_logic.models.blossom"]
+
+[tool.setuptools.package-data]
+"origami_logic.models.rigid_pleat" = ["gates.json"]
+"origami_logic.models.twist" = ["twists.json"]

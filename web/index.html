@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Origami logic</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><path fill='%2326547c' d='M4 0 7 1 8 4 7 7 4 8 1 7 0 4 1 1z'/><path fill='%23c9962b' d='M4 4 4 0 7 1zM4 4 4 8 1 7z'/></svg>">
+<style>
+:root { --paper:#f7f2e8; --card:#fffdf8; --ink:#3b3630; --soft:#8a8174; --line:#ddd3c0;
+        --blue:#26547c; --red:#b84528; --gold:#c9962b; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 Georgia,"Times New Roman",serif;
+       display:grid; grid-template-columns:minmax(290px,370px) 1fr; min-height:100vh; }
+aside { padding:28px 26px; border-right:1px solid var(--line); }
+h1 { font-weight:normal; font-size:30px; margin:0 0 2px; }
+.sub { color:var(--soft); margin:0 0 22px; font-style:italic; }
+label, legend { display:block; font-size:14px; color:var(--soft); margin:16px 0 5px; padding:0; }
+textarea, select { width:100%; font:15px/1.45 ui-monospace,Menlo,Consolas,monospace; color:inherit;
+       background:var(--card); border:1px solid var(--line); border-radius:6px; padding:9px 10px; }
+select { font-family:inherit; }
+textarea { resize:vertical; min-height:84px; }
+button, .file { font:15px Georgia,serif; color:var(--ink); background:var(--card); border:1px solid var(--line);
+       border-radius:6px; padding:7px 13px; cursor:pointer; display:inline-block; margin:0; }
+button:hover:enabled, .file:hover { border-color:var(--blue); }
+button:disabled { opacity:.45; cursor:default; }
+button.main { background:var(--blue); border-color:var(--blue); color:#fff; }
+:focus-visible, .file:focus-within { outline:2px solid var(--gold); outline-offset:2px; }
+.file input { position:absolute; opacity:0; width:1px; height:1px; }
+.row { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+fieldset { border:0; padding:0; margin:16px 0 0; }
+legend { margin-top:0; }
+.inputs button { border-radius:20px; padding:4px 13px; }
+.inputs button[aria-pressed=true] { background:var(--gold); border-color:var(--gold); color:#2a2113; }
+#examples button { font-size:13px; padding:4px 9px; }
+#status { min-height:1.5em; margin:18px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+#status.error { color:var(--red); font:14px/1.45 ui-monospace,Menlo,Consolas,monospace; }
+#notes { color:var(--soft); font-size:14px; padding-left:18px; overflow-wrap:anywhere; }
+main { display:flex; align-items:center; justify-content:center; padding:24px; height:100vh; position:sticky; top:0; }
+#drawing { width:100%; height:100%; transition:opacity .2s; }
+#drawing.busy { opacity:.35; }
+#drawing svg { width:100%; height:100%; display:block; }
+@media (max-width:760px) { body { display:block; } aside { border:0; } main { height:100vw; position:static; } }
+@media print { aside { display:none; } body { display:block; background:none; } main { height:96vh; padding:0; }
+  * { print-color-adjust:exact; -webkit-print-color-adjust:exact; } }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Origami logic</h1>
+  <p class="sub">Formulas, folded.</p>
+
+  <label for="formula">Formula</label>
+  <textarea id="formula" spellcheck="false">(a -> b) & (b -> c)</textarea>
+  <div class="row">
+    <button class="main" id="go">Fold it</button>
+    <label class="file">Open a context (.cxt)<input type="file" id="cxt" accept=".cxt"></label>
+  </div>
+  <div class="row" id="examples" aria-label="Examples"></div>
+
+  <label for="model">Kind of origami</label>
+  <select id="model"></select>
+  <div id="styleBox" hidden><label for="style">Drawing style</label><select id="style"></select></div>
+
+  <fieldset><legend>Inputs (click to switch)</legend>
+    <div class="row inputs" id="inputs" style="margin-top:0"></div>
+  </fieldset>
+  <div class="row"><button id="flat" disabled>Show the crease pattern</button></div>
+
+  <label>Save</label>
+  <div class="row" style="margin-top:0">
+    <button id="svg" disabled>SVG</button>
+    <button id="pdf" disabled title="Opens the print window: choose “Save as PDF”">PDF / print</button>
+    <button id="fold" disabled>FOLD</button>
+    <button id="simulate" disabled title="Sends the folding to origamisimulator.org, in a new tab">Simulate in 3D</button>
+  </div>
+
+  <p id="status" role="status">Loading (a few seconds, longer the first time)…</p>
+  <ul id="notes"></ul>
+</aside>
+<main><div id="drawing" class="busy"></div></main>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const worker = new Worker(new URL("worker.js", import.meta.url), { type: "module" });
+const waiting = new Map();
+let count = 0;
+worker.onmessage = ({ data }) => { waiting.get(data.id)(data.result); waiting.delete(data.id); };
+worker.onerror = e => fail("The program could not start: " + (e.message || "see the browser console"));
+const python = (call, ...args) => new Promise(done => {
+  waiting.set(++count, done);
+  worker.postMessage({ id: count, call, args });
+});
+
+const EXAMPLES = ["a ^ b", "(a & b) | (b & c) | (a & c)", "a <-> (b <-> c)", "((a -> b) -> a) & (c | ~d)"];
+let env = {}, names = {}, pattern = null, folded = null, showFlat = false, latest = 0;
+
+function fail(text) { $("status").className = "error"; $("status").textContent = text; $("drawing").classList.remove("busy"); }
+function say(text) { $("status").className = ""; $("status").textContent = text; }
+
+function draw() {
+  const shown = showFlat || !folded ? pattern : folded;
+  $("drawing").innerHTML = shown.svg;
+  const svg = $("drawing").firstElementChild;
+  if (!svg.getAttribute("viewBox"))
+    svg.setAttribute("viewBox", `0 0 ${parseFloat(svg.getAttribute("width"))} ${parseFloat(svg.getAttribute("height"))}`);
+  $("drawing").classList.remove("busy");
+  $("flat").textContent = showFlat ? "Show the folded state" : "Show the crease pattern";
+  for (const b of ["flat", "svg", "pdf", "fold", "simulate"]) $(b).disabled = !folded;
+  $("notes").replaceChildren(...[...pattern.notes, ...(folded?.notes ?? [])].map(t =>
+    Object.assign(document.createElement("li"), { textContent: t })));
+}
+
+async function compile() {
+  const me = ++latest;
+  say("Folding… (large formulas can take a minute)"); $("drawing").classList.add("busy");
+  $("styleBox").hidden = $("model").selectedOptions[0]?.dataset.styles !== "true";
+  for (const b of ["flat", "svg", "pdf", "fold", "simulate"]) $(b).disabled = true;
+  $("inputs").replaceChildren();
+  const r = await python("compile", $("formula").value, $("model").value, $("style").value);
+  if (me !== latest) return;
+  if (r.error) { $("notes").replaceChildren(); return fail(r.error); }
+  pattern = r; folded = null;
+  env = Object.fromEntries(r.variables.map(v => [v, env[v] ?? false]));
+  $("inputs").replaceChildren(...r.variables.map(v => {
+    const b = Object.assign(document.createElement("button"), { textContent: names[v] ?? v });
+    b.setAttribute("aria-pressed", env[v]);
+    b.onclick = () => { env[v] = !env[v]; b.setAttribute("aria-pressed", env[v]); showFlat = false; refold(); };
+    return b;
+  }));
+  refold();
+}
+
+async function refold() {
+  const me = ++latest;
+  $("drawing").classList.add("busy");
+  const r = await python("fold", JSON.stringify(env));
+  if (me !== latest) return;
+  if (r.error) return fail(r.error);
+  folded = r;
+  if (r.ok) say(`The paper says ${r.output ? "true" : "false"}.`);
+  else fail("The folding does not give the formula's value: please report this.");
+  draw();
+}
+
+function save(text, type, name) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  Object.assign(document.createElement("a"), { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+$("go").onclick = () => { names = {}; compile(); };
+$("formula").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("go").click(); } };
+$("model").onchange = $("style").onchange = compile;
+$("flat").onclick = () => { showFlat = !showFlat; draw(); };
+$("svg").onclick = () => save((showFlat ? pattern : folded).svg, "image/svg+xml", showFlat ? "pattern.svg" : "folded.svg");
+$("fold").onclick = () => save(JSON.stringify(folded.fold), "application/json", "folded.fold");
+$("pdf").onclick = () => window.print();
+$("simulate").onclick = () => {
+  const site = "https://origamisimulator.org", fold = folded.fold;
+  // no such demo: otherwise its default one loads after our folding and replaces it
+  const tab = window.open(site + "/?model=none");
+  const send = e => {
+    if (e.origin !== site || e.source !== tab || e.data?.status !== "ready") return;
+    removeEventListener("message", send);
+    tab.postMessage({ op: "importFold", fold }, site);
+  };
+  addEventListener("message", send);
+};
+$("cxt").onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  const r = await python("context", await file.text());
+  if (r.error) return fail(r.error);
+  $("formula").value = r.formula;
+  names = r.names; env = {};
+  compile();
+};
+$("examples").append(...EXAMPLES.map(t => Object.assign(document.createElement("button"),
+  { textContent: t, onclick: () => { $("formula").value = t; $("go").click(); } })));
+
+const info = await python("info");
+if (info.error) fail("The program could not start: " + info.error);
+else {
+  $("model").append(...info.models.map(m => {
+    const o = new Option(m.description, m.name);
+    o.dataset.styles = m.styles;
+    return o;
+  }));
+  $("model").value = "twist";
+  $("style").append(...info.styles.map(s => new Option(`${s.name}: ${s.description}`, s.name)));
+  env = { a: true, b: true, c: true };
+  compile();
+}
+</script>
+</body>
+</html>

@@ -217,3 +217,54 @@ picture of the pattern. Splitting a large pattern into tiles over several pages 
 a possible next step. Checked visually on the three examples; test
 `test_page_fit_a4` checks the page size, that the drawing fits within the margins
 and the minimum line width (77 tests, all passing).
+
+## Session — 2026-12-17: folding models
+
+Direction decided with the user: a public tool with a user interface, several families of
+gates (flat, rigid, others later), and an optional folding simulator.
+
+- **Interface** (`origami_logic/models/base.py`): what every folding model provides
+  (compile, describe, read the output, check, SVG, FOLD) and what it declares it can do
+  (crossings, fan-out, rigid motion, repeated variables). `--model` selects one.
+- **Flat model**: unchanged, wrapped by `models/flat.py`. Its output was compared byte for
+  byte with the previous version on 10 command lines; hashes of 5 patterns are kept in
+  `tests/test_models.py`.
+- **Rigid pleat model**: added from the user's `rigid-origami-handoff.zip`, with its geometry
+  and `gates.json` untouched and its tests passing. It now uses this project's parser
+  (same precedence; `&& || ⇒ ⊃ ⇔ ≡ [ ]` were added to it) and simplification.
+- Invalid formulas and missing inputs give a message instead of a Python traceback.
+- Finding: on large formulas the rigid folds are too uneven for paper
+  (`docs/rigid-pleat.md`, section 7).
+- **Waterbomb mandala** (removed since, at the user's request), after Meng et al. 2021. The user cares about the
+  artistic side: representing formulas, not building machines. The paper does not connect its
+  gates; threads in tubes do it here, computed as ideal geometry. Layout: output in
+  the centre, each gate fed by copies 0.42 times as large on its free sides, which cannot
+  overlap at any depth. Formulas are put in negation normal form and balanced, to be shallow.
+- **Web page** (`web/`, `origami_logic/web.py`, `tools/build_web.py`): static, Python in the
+  browser. Driven in headless Chrome: formulas, errors, inputs, the three models, a context,
+  printing, and sending a rigid folding to Origami Simulator.
+- **Flat layout** twice as fast (12 s to 5 s on `quadrilaterals`), same output: the visible
+  pieces of a wire are no longer recomputed at every query.
+- **Twist mandala** (`models/twist/`): the user liked the linked waterbombs but wanted an
+  origami link, on a single sheet. A waterbomb vertex alone has too much freedom (8 creases) to
+  pass on a definite value, so the link is a pleat, with the gates of the rigid model. New
+  piece: a symmetric central twist (`tools/design_twist.py`) which folds when all the copies of
+  the circuit agree, and whose middle rises for true, sinks for false. Checked by listing its
+  rigid states. `leaf` (34 gates, 4 copies) fits but is sparse, and takes about 30 s.
+- **Blossom** (`models/blossom/`, called `waterbomb` at first; renamed since its gates are not
+  waterbombs): the user liked the twist mandala but wanted
+  waterbombs, linked by origami. A first version with paper straps pulling on the next waterbomb
+  did not convince (a strap acts like a string) and was removed. Now the signal is a crease,
+  folded or flat. The full waterbomb (8 creases) does not force its folds, but with its two ridges
+  and a single valley it is an AND, with one folding per input. Found by listing, for every vertex
+  with creases at multiples of 45 degrees and fixed directions, the sets of creases that can fold.
+  The OR was found the same way and moved to 22.5 degrees, where its output is close to its
+  inputs (0.64 to 1.07 times), to compensate the AND, which doubles. Three copies meet in a
+  six-crease vertex. The sheet has no closed loop of gates, so closing at each vertex is enough
+  for the whole to fold exactly. Fold strength: the largest without self-crossing or panels
+  steeper than 62 degrees. 72 random formulas all fitted, the slowest in 14 s.
+  **Caveat, found afterwards** with an elastic simulation (stretching springs and hinges, only
+  the tips driven): the folded states exist, but the sheet does not reach them reliably. Single gates
+  work if pre-creased (300 runs of 300); circuits of two levels often get stuck, even when every
+  gate is worked from the tips to the centre, and small errors on a 0 are amplified by the AND
+  (output 2 sqrt(ab)), which sometimes gave a false pop.
