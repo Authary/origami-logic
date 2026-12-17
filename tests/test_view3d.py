@@ -1,4 +1,4 @@
-"""The 3D view: its data, and the placing of the panels in JavaScript (checked if Node is there)."""
+"""The 3D view: its data, and the placing of the panels in JavaScript (checked if a recent Node is there)."""
 
 import json
 import shutil
@@ -17,6 +17,13 @@ TEXT, ENV = "(a -> b) & (b ^ c)", {"a": True, "b": True, "c": False}
 VIEWER = Path(__file__).resolve().parent.parent / "web/view3d.js"
 
 
+def node_version() -> int:
+    if not shutil.which("node"):
+        return 0
+    out = subprocess.run(["node", "--version"], capture_output=True, text=True).stdout
+    return int(out.lstrip("v").split(".")[0] or 0)
+
+
 def test_which_models_have_a_view():
     assert WITH_SCENE == ["rigid-pleat", "twist", "blossom"]
     assert [m["name"] for m in json.loads(web.info())["models"] if m["scene"]] == WITH_SCENE
@@ -31,7 +38,7 @@ def test_scene(name):
     assert s["labels"] and max(max(f) for f in s["faces"]) < len(s["points"])
 
 
-@pytest.mark.skipif(not shutil.which("node"), reason="needs Node")
+@pytest.mark.skipif(node_version() < 18, reason="needs Node 18 or later")
 @pytest.mark.parametrize("name", WITH_SCENE)
 def test_viewer_folds_like_python(name, tmp_path):
     model = get_model(name)
