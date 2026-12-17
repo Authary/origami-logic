@@ -27,22 +27,22 @@ Decisions that guide the work:
 
 ## Session 1 — 2026-11-10
 
-**`50f1809` Compile Boolean formulas into flat-origami crease patterns.** Formula
+**`a41681a` Compile Boolean formulas into flat-origami crease patterns.** Formula
 parser, gates (NAND/NOR), triangle twists and intersectors from the paper;
 SAT-based local flat-foldability; layout of a gate tree with junk wires routed
 through intersectors; SVG, PDF and FOLD output; `--check-all` folds every input
 combination and compares with the formula.
 
-**`89feb93` One input wire per variable.** A repeated variable enters once, on a bus
+**`288546b` One input wire per variable.** A repeated variable enters once, on a bus
 above the circuit, and twists copy it down to each leaf. Leaves then received the
 negated value, compensated by a De Morgan rewriting of the gate tree.
 
-**`12a1fa0` Compute shared subformulas once.** Repeated subtrees of the gate tree
+**`7fa25d9` Compute shared subformulas once.** Repeated subtrees of the gate tree
 (e.g. the operands of an expanded XOR) are factored into their own circuits, laid
 out as a staircase; each output goes through a twist into a bus, like a variable.
 XOR chains grow polynomially instead of doubling per XOR.
 
-**`fcbb1db` Fewer twists, inputs from the top edge, pluggable drawing styles.**
+**`d6b3997` Fewer twists, inputs from the top edge, pluggable drawing styles.**
 
 - The last tap of a bus no longer turns the bus back: its up-right output is the
   junk wire.
@@ -56,7 +56,7 @@ XOR chains grow polynomially instead of doubling per XOR.
 
 ## Session 2 — 2026-11-11
 
-**`74035ab` Formal contexts.** `fca.py` and `--cxt FILE`: reads a formal context
+**`17583d0` Formal contexts.** `fca.py` and `--cxt FILE`: reads a formal context
 (Burmeister `.cxt`), computes its proper-premise implication basis as minimal
 transversals (Ryssel, Distel & Borchmann 2014), and folds the conjunction of the
 implications, whose models are exactly the intents. Inputs can be given as attribute
@@ -66,7 +66,7 @@ when A is a gate and B a variable, saving a NAND. Examples: `numbers`,
 arXiv:1106.2204). Only the proper-premise basis is implemented; other bases (e.g.
 Duquenne–Guigues) may follow.
 
-**`36a0786` Buses drawing style and `--hide-junk`.** Wires are traced back to the
+**`aa057dd` Buses drawing style and `--hide-junk`.** Wires are traced back to the
 gate or input their value comes from and drawn on pastel bands coloured by source,
 with a legend; junk wires are grey. `--hide-junk` leaves out junk wires and the
 gadgets serving only them, and crops the drawing (no longer a foldable pattern).
@@ -74,7 +74,7 @@ gadgets serving only them, and crops the drawing (no longer a foldable pattern).
 ## Session 3 — 2026-11-12: simplification, layout fixes, printing on a page
 
 A cheap simplification pass before the gate tree is built, two fixes to the fan-out
-layout (commit `ed09d40`), this work log (`460a89c`), and an option to fit the
+layout (commit `d40a49a`), this work log (`e13c9a8`), and an option to fit the
 drawings on a printed page (see the end of this section). The repository has no git
 remote yet, so nothing has been pushed.
 

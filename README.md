@@ -6,6 +6,8 @@ folded paper, the *folding models* (see [Folding models](#folding-models)). The 
 one is flat folding, with the gadgets of Hull & Zakharevich, *Flat origami is Turing
 complete* (arXiv:2309.07932); everything below is about it unless stated otherwise.
 
+**Try it in your browser: <https://authary.github.io/origami-logic/>**
+
 ```
 python -m origami_logic "~(a & (b | ~c)) | (d & e)" a=1 b=0 c=1 d=0 e=1 -o out
 python -m origami_logic "a ^ b" --check-all      # fold every input combination
@@ -28,22 +30,25 @@ xor, or, implies (right-associative), iff.
 
 ## Web page
 
-```
-python3 tools/build_web.py --serve
-```
-
-opens the program on http://localhost:8000: type a formula or open a `.cxt` file, choose the
-kind of origami, click the inputs to see the paper fold, save as SVG, PDF or FOLD. The same
-command without `--serve` writes `site/`, plain files to copy to any web host (GitHub Pages, a
-personal site...). There is no server: Python itself runs in the visitor's browser (Pyodide,
-loaded from the jsDelivr CDN) and formulas and contexts stay there. The exception is the
-button *Simulate in 3D*, which sends the folding to the page of
-[Origami Simulator](https://origamisimulator.org).
+**<https://authary.github.io/origami-logic/>**: type a formula or open a `.cxt` file, choose the
+kind of origami, click the inputs to see the paper fold, save as SVG, PDF or FOLD. Nothing to
+install: Python itself runs in your browser (Pyodide, loaded from the jsDelivr CDN), and
+formulas and contexts stay there. The exception is the button *Simulate in 3D*, which sends the
+folding to the page of [Origami Simulator](https://origamisimulator.org).
 
 *Show in 3D* opens the folding in the page itself (every model but `flat`): drag to turn it,
 scroll to zoom, and use the sliders to fold it from flat or to exaggerate the heights. It refolds
 when an input is switched. It needs WebGL 2, which current browsers have; nothing is sent
 to another site.
+
+To run the page on your own computer, from a copy of this repository:
+
+```
+python3 tools/build_web.py --serve
+```
+
+It opens on http://localhost:8000. Without `--serve`, the command only writes `site/`, plain files
+to copy to any web host.
 
 ## Folding models
 
