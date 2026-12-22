@@ -63,8 +63,9 @@ def main(argv=None) -> int:
                     help="with --cxt: print the basis and the formula, draw nothing")
     ap.add_argument("--model", choices=list(MODELS), default="flat",
                     help="way of folding: flat (Hull & Zakharevich), rigid-pleat (rigid "
-                         "panels, experimental), twist (mandala on one sheet, artistic) or "
-                         "blossom (creases as signals on one sheet, rigid)")
+                         "panels, experimental), twist (mandala on one sheet, artistic), "
+                         "blossom (creases as signals on one sheet, rigid) or loom (woven "
+                         "pleats on one sheet, which folds flat only when the formula is true)")
     ap.add_argument("-o", "--out", default="circuit", help="output file prefix")
     ap.add_argument("--pdf", action="store_true", help="also write PDF versions of the SVGs")
     ap.add_argument("--style", choices=list(STYLES),

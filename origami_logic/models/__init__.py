@@ -15,6 +15,7 @@ MODELS = {
     "rigid-pleat": ("rigid_pleat", "RigidPleatModel"),
     "twist": ("twist", "TwistModel"),
     "blossom": ("blossom", "BlossomModel"),
+    "loom": ("loom", "LoomModel"),
 }
 
 

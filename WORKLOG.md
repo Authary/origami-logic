@@ -275,3 +275,15 @@ gates (flat, rigid, others later), and an optional folding simulator.
   16 to 20 ms per frame, 17 to 43 ms with the page's processor slowed 6 times, nothing when idle. The wait
   after switching an input is Python's: placing the panels in batches (`Hinges`) cut it by 40 to 55 %
   for the twist mandala, to 0.5 s for a small formula and 8 s for `leaf`.
+
+## Session — 2026-12-22: the loom
+
+- **Loom** (`models/loom/`, `docs/loom.md`): a port of the "origami loom" handoff (the user's
+  `origami-loom-handoff.zip`). The formula is woven from pleats on one rectangle of square tiles;
+  every crease is mandatory, none prescribed mountain or valley, and with the rest thread r held
+  at 0 the sheet folds flat exactly when the formula is true. Geometry, grid compiler and
+  layer-order solver taken over unchanged (shapely replaced by numpy: identical crease patterns
+  and constraint counts to the reference). The clauses are new: root asserted directly,
+  one-sided Tseitin, complementary clauses merged, so that sheets are 3 to 30 times smaller than
+  the reference's. FOLD files checked with the handoff's independent checker. Limit 3000 tiles
+  (about 10 s for 1734 tiles).

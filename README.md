@@ -54,15 +54,15 @@ to copy to any web host.
 
 `--model NAME` chooses how the paper computes:
 
-| | `flat` (default) | `rigid-pleat` (experimental) | `blossom` (experimental) |
-|---|---|---|---|
-| Source | Hull & Zakharevich, proven gadgets | designed for this project, see [docs/rigid-pleat.md](docs/rigid-pleat.md) | designed for this project |
-| Folded state | completely flat | 3D, rigid panels all along the motion | the same |
-| A bit is | which side a pleat is folded to | a step up or down in the paper | a crease folded or not |
-| Gates | NOR, NAND, OR, AND | any connective is one gate, negations are free | AND, OR; negated inputs are free |
-| Crossing wires, fan-out | yes | no: the gates form a tree | no: gates are copied |
-| Variable used several times | one input wire | one pleat per use, **to be folded alike by hand** | one input per use, to be set alike |
-| `--style`, `--page`, `--hide-junk` | yes | no | no |
+| | `flat` (default) | `rigid-pleat` (experimental) | `blossom` (experimental) | `loom` |
+|---|---|---|---|---|
+| Source | Hull & Zakharevich, proven gadgets | designed for this project, see [docs/rigid-pleat.md](docs/rigid-pleat.md) | designed for this project | origami loom handoff, see [docs/loom.md](docs/loom.md) |
+| Folded state | completely flat | 3D, rigid panels all along the motion | the same | completely flat, same outline for every input |
+| A bit is | which side a pleat is folded to | a step up or down in the paper | a crease folded or not | which scale of a pleat lies on top |
+| Gates | NOR, NAND, OR, AND | any connective is one gate, negations are free | AND, OR; negated inputs are free | laws "not all equal" on three threads; any connective |
+| Crossing wires, fan-out | yes | no: the gates form a tree | no: gates are copied | yes |
+| Variable used several times | one input wire | one pleat per use, **to be folded alike by hand** | one input per use, to be set alike | one input thread |
+| `--style`, `--page`, `--hide-junk` | yes | no | no | no |
 
 In the `rigid-pleat` model, repeated variables are not tied together: the sheet evaluates the
 formula, but the paper alone does not enforce its consistency. Its folds also get very uneven on large
@@ -128,6 +128,33 @@ paper does not force them to agree.
 `origami_logic/models/blossom/vertex.py` has the geometry of the gates. They were found for this
 project by a search over vertices with creases at multiples of 22.5 and 45 degrees.
 
+### Loom
+
+![(a -> b) & ~c, folded for a = 1, b = 1, c = 0](examples/implication_loom_folded.svg)
+
+`--model loom` weaves the formula from **threads**, pleats of width 1, on one uncut rectangle. It
+is a construction of the "origami loom" handoff, ported here: see [docs/loom.md](docs/loom.md).
+**Every crease is folded and none is prescribed mountain or valley**, so the folded outline is the same
+for every input; only the order of the layers changes. A thread carries 1 when its upper scale
+lies on top (its upper crease is a mountain, seen from the front), 0 when the lower one does.
+
+The inputs enter on the left, with one more thread, **r, held at 0** by the folder: since
+reversing all the layers complements every thread, something must say which way is "no". Then
+**the sheet folds flat exactly for the inputs that make the formula true, and does not fold flat
+at all for the others.** There is no output wire: the answer is whether the paper folds.
+
+The sheet is a grid of four square tiles (crossing, tie, counter-tie and law, the last saying of
+three threads that they are not all equal). The formula becomes clauses (Tseitin, with hidden
+threads), each clause laws on three threads, one row and three columns per law. The drawing
+shows the mountains (red) and valleys (dashed blue) of one flat folding, with a half-dark disc
+at each input: dark on the side of the scale on top. The FOLD file also has the folded
+coordinates and the order of the layers (`faceOrders`), for [Flat-Folder](https://origamimagic.github.io/flat-folder/).
+
+Correctness is global, not local: `--check-all` solves the order of the layers of the **whole
+sheet** (taco-taco, taco-tortilla and transitivity) for every input. Sheets get large (a few
+hundred to several thousand faces, up to 3000 tiles); a sheet of 7000 faces takes about 10 s,
+more in the page. Folding real paper of this size is impractical: this is exact geometry.
+
 To add a model, implement `FoldingModel` (`origami_logic/models/base.py`) and register it in
 `origami_logic/models/__init__.py`. `tests/test_models.py` runs the same checks on every
 registered model.
@@ -144,7 +171,7 @@ registered model.
 | `fca.py` | formal contexts (.cxt), proper-premise implication basis, basis → formula |
 | `layout.py` | places the gadgets and routes the wires |
 | `render.py` | drawing styles, SVG and FOLD output |
-| `models/` | the interface of the folding models, and the models: `flat.py` (wraps the modules above), `rigid_pleat/`, `twist/`, `blossom/` |
+| `models/` | the interface of the folding models, and the models: `flat.py` (wraps the modules above), `rigid_pleat/`, `twist/`, `blossom/`, `loom/` |
 | `web.py`, `web/` | the functions the web page calls, and the page |
 
 Conventions (from the paper): wires are three consecutive lattice lines, a mandatory
@@ -261,6 +288,9 @@ Drawing is in three layers, in `render.py`:
   For the intersector, local constraints admit a spurious folding which the paper
   rules out with a global argument (Lemma 17); that lemma is imposed as an explicit
   constraint. Check the FOLD output with a global solver for full certainty.
+* The `loom` model is the exception: it solves the global layer order of the whole sheet.
+  Its port was checked against the handoff's reference code (identical crease patterns and
+  constraints) and its FOLD files against the handoff's independent checker.
 
 ## Licence
 
