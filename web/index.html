@@ -235,7 +235,7 @@ else {
     o.dataset.scene = m.scene;
     return o;
   }));
-  $("model").value = "twist";
+  $("model").value = "flat";
   $("style").append(...info.styles.map(s => new Option(`${s.name}: ${s.description}`, s.name)));
   env = { a: true, b: true, c: true };
   compile();
