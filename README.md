@@ -36,7 +36,9 @@ install: Python itself runs in your browser (Pyodide, loaded from the jsDelivr C
 formulas and contexts stay there. The exception is the button *Simulate in 3D*, which sends the
 folding to the page of [Origami Simulator](https://origamisimulator.org).
 
-*Show in 3D* opens the folding in the page itself (every model but `flat`): drag to turn it,
+*Show the folding steps* (`ribbon` and `curtain`) draws the folding one fold at a time.
+
+*Show in 3D* opens the folding in the page itself (`rigid-pleat`, `twist` and `blossom`): drag to turn it,
 scroll to zoom, and use the sliders to fold it from flat or to exaggerate the heights. It refolds
 when an input is switched. It needs WebGL 2, which current browsers have; nothing is sent
 to another site.
@@ -155,6 +157,28 @@ sheet** (taco-taco, taco-tortilla and transitivity) for every input. Sheets get 
 hundred to several thousand faces, up to 3000 tiles); a sheet of 7000 faces takes about 10 s,
 more in the page. Folding real paper of this size is impractical: this is exact geometry.
 
+### Ribbon and curtain
+
+![The truth table of (x | y) & (~x | z) on one strip](examples/curtain_folded.svg)
+
+`--model ribbon` turns the formula into **one strip of paper**, folded by a single kind of move. White
+paper falls left, towards F; blue falls right, towards T; a fold reverses the direction. Each crease has
+a label such as `x`, `¬y` or `x⊕y`: fold it if the label is true, leave it flat otherwise. **The end of the
+strip lands on T if the formula is true, on F if it is false.**
+
+`--model curtain` folds the **whole truth table on one uncut strip** (above): down the ribbon of the
+first assignment, along a bar, up the next one, and so on. The inputs only choose which ribbon is highlighted.
+
+```
+python -m origami_logic --model ribbon "(x | y) & (~x | z)" x=1 y=0 z=1 --set form=reduced -o out
+```
+
+This also writes `out_steps.svg`, the crease pattern and [a drawing for every fold](examples/ribbon_steps.svg).
+`--set form=written` (the default) follows the formula, `form=reduced` gives equivalent formulas the same
+ribbon; `--set slant=30` and `--set width=120` change the look. The paper does not make the
+creases of a same variable agree. These models are a port of the "logic tanzaku" handoff: see
+[docs/tanzaku.md](docs/tanzaku.md).
+
 To add a model, implement `FoldingModel` (`origami_logic/models/base.py`) and register it in
 `origami_logic/models/__init__.py`. `tests/test_models.py` runs the same checks on every
 registered model.
@@ -171,7 +195,7 @@ registered model.
 | `fca.py` | formal contexts (.cxt), proper-premise implication basis, basis → formula |
 | `layout.py` | places the gadgets and routes the wires |
 | `render.py` | drawing styles, SVG and FOLD output |
-| `models/` | the interface of the folding models, and the models: `flat.py` (wraps the modules above), `rigid_pleat/`, `twist/`, `blossom/`, `loom/` |
+| `models/` | the interface of the folding models, and the models: `flat.py` (wraps the modules above), `rigid_pleat/`, `twist/`, `blossom/`, `loom/`, `tanzaku/` (ribbon and curtain) |
 | `web.py`, `web/` | the functions the web page calls, and the page |
 
 Conventions (from the paper): wires are three consecutive lattice lines, a mandatory

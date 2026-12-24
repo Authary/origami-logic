@@ -4,6 +4,7 @@ between Python and JavaScript without conversions."""
 from __future__ import annotations
 
 import json
+from dataclasses import asdict
 
 from . import fca
 from .errors import FormulaError, LayoutError
@@ -28,7 +29,9 @@ def _api(f):
 def info():
     models = [get_model(name) for name in MODELS]
     return {"models": [{"name": m.name, "description": m.description, "styles": m.styles,
-                        "scene": type(m).scene is not FoldingModel.scene}
+                        "scene": type(m).scene is not FoldingModel.scene,
+                        "steps": type(m).to_steps is not FoldingModel.to_steps,
+                        "scroll": m.scroll, "settings": [asdict(s) for s in m.settings]}
                        for m in models],
             "styles": [{"name": s.name, "description": s.description} for s in STYLES.values()]}
 
@@ -47,15 +50,17 @@ def context(text: str):
 
 
 @_api
-def compile(text: str, model_name: str, style: str):
+def compile(text: str, model_name: str, style: str, settings: str = "{}"):
     global _current
     _current = None
     model = get_model(model_name)
-    pattern = model.compile(text)
+    chosen = json.loads(settings)
+    pattern = model.compile(text, **{s.name: s.read(chosen[s.name]) for s in model.settings
+                                     if s.name in chosen})
     drawing = {"style": style} if model.styles else {}
     _current = (model, pattern, drawing)
     return {"svg": model.to_svg(pattern, **drawing), "variables": pattern.variables,
-            "notes": model.describe(pattern)}
+            "notes": model.describe(pattern), "settings": getattr(pattern, "settings", {})}
 
 
 @_api
@@ -65,6 +70,15 @@ def fold(env_json: str):
     r = model.read(pattern, env)
     return {"svg": model.to_svg(pattern, env, **drawing), "output": r.output, "ok": r.ok,
             "notes": model.folding_notes(pattern, env), "fold": model.to_fold(pattern, env)}
+
+
+@_api
+def steps(env_json: str, limit: int):
+    """The folding steps, asked for only when they are shown; limit 0: all of them."""
+    model, pattern, _ = _current
+    env = {k: bool(v) for k, v in json.loads(env_json).items()}
+    svg, count = model.to_steps(pattern, env, limit or None)
+    return {"svg": svg, "count": count}
 
 
 @_api

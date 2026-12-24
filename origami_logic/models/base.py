@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Iterator
@@ -35,6 +36,33 @@ class Reading:
         return self.output == self.expected and self.forced
 
 
+@dataclass(frozen=True)
+class Setting:
+    """Something the user can choose about a model's patterns, beyond the formula: one of
+    `choices`, or a number from `low` to `high`."""
+    name: str
+    label: str
+    default: str | float | None = None  # None: the model finds a value that suits the formula
+    choices: tuple[tuple[str, str], ...] = ()  # (value, description)
+    low: float = 0
+    high: float = 0
+    unit: str = ""
+
+    def read(self, value):
+        """The value given as text or number, checked. Raises ValueError."""
+        if self.choices:
+            if value not in [v for v, _ in self.choices]:
+                raise ValueError(f"{self.name} must be one of {', '.join(v for v, _ in self.choices)}")
+            return value
+        try:
+            x = float(value)
+        except ValueError:
+            x = math.nan
+        if not self.low <= x <= self.high:
+            raise ValueError(f"{self.name} must be a number from {self.low:g} to {self.high:g}")
+        return x
+
+
 class ConstantFormula(ValueError):
     """The formula's value is fixed, and the model has nothing to fold for it."""
 
@@ -45,7 +73,8 @@ class ConstantFormula(ValueError):
 
 class FoldingModel(ABC):
     """A pattern (what `compile` returns) is the model's own business, except for its
-    attribute `variables`: the names an assignment `env` must give a value to."""
+    attribute `variables`: the names an assignment `env` must give a value to, and, if the
+    model has settings, `settings`: the dictionary of their values."""
 
     name: str
     description: str
@@ -54,6 +83,8 @@ class FoldingModel(ABC):
     check_text = ""  # what `verify` establishes beyond the outputs, if anything
     forced_text = "forced by the crease pattern"  # what Reading.forced means
     styles = False  # to_svg takes `style`, a render.Style or the name of one
+    settings: tuple[Setting, ...] = ()  # keyword arguments of compile, all optional
+    scroll = False  # the drawings have a natural size: when the page is small, scroll them
 
     @abstractmethod
     def compile(self, text: str, simplify: bool = True):
@@ -75,6 +106,11 @@ class FoldingModel(ABC):
     @abstractmethod
     def to_fold(self, pattern, env=None) -> dict:
         """The same in the FOLD format."""
+
+    def to_steps(self, pattern, env, limit: int | None = None) -> tuple[str, int] | None:
+        """How to fold it, step by step: a drawing of the first `limit` steps (None: all, or as
+        many as a sheet can hold), and the number of steps there are. None for a model without step-by-step diagrams."""
+        return None
 
     def scene(self, pattern, env) -> dict | None:
         """What a 3D view needs, or None for a model without one. The viewer places the panels:

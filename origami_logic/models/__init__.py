@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from importlib import import_module
 
-from .base import Capabilities, ConstantFormula, FoldingModel, Reading
+from .base import Capabilities, ConstantFormula, FoldingModel, Reading, Setting
 
 # name -> (module, class)
 MODELS = {
@@ -16,6 +16,8 @@ MODELS = {
     "twist": ("twist", "TwistModel"),
     "blossom": ("blossom", "BlossomModel"),
     "loom": ("loom", "LoomModel"),
+    "ribbon": ("tanzaku", "RibbonModel"),
+    "curtain": ("tanzaku", "CurtainModel"),
 }
 
 
@@ -24,4 +26,5 @@ def get_model(name: str) -> FoldingModel:
     return getattr(import_module(f".{module}", __name__), cls)()
 
 
-__all__ = ["MODELS", "get_model", "Capabilities", "ConstantFormula", "FoldingModel", "Reading"]
+__all__ = ["MODELS", "get_model", "Capabilities", "ConstantFormula", "FoldingModel", "Reading",
+           "Setting"]

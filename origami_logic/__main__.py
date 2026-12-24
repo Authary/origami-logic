@@ -64,8 +64,13 @@ def main(argv=None) -> int:
     ap.add_argument("--model", choices=list(MODELS), default="flat",
                     help="way of folding: flat (Hull & Zakharevich), rigid-pleat (rigid "
                          "panels, experimental), twist (mandala on one sheet, artistic), "
-                         "blossom (creases as signals on one sheet, rigid) or loom (woven "
-                         "pleats on one sheet, which folds flat only when the formula is true)")
+                         "blossom (creases as signals on one sheet, rigid), loom (woven "
+                         "pleats on one sheet, which folds flat only when the formula is true), "
+                         "ribbon (a strip whose end falls on T or F) or curtain (the whole truth "
+                         "table on one uncut strip)")
+    ap.add_argument("--set", metavar="NAME=VALUE", action="append", default=[], dest="settings",
+                    help="setting of the model; ribbon and curtain have form=written or reduced, "
+                         "slant=20 to 60 (degrees) and width=40 to 180 (percent)")
     ap.add_argument("-o", "--out", default="circuit", help="output file prefix")
     ap.add_argument("--pdf", action="store_true", help="also write PDF versions of the SVGs")
     ap.add_argument("--style", choices=list(STYLES),
@@ -87,6 +92,16 @@ def main(argv=None) -> int:
         for opt in ("style", "page", "hide_junk"):
             if getattr(args, opt):
                 ap.error(f"--{opt.replace('_', '-')} is not available with --model {model.name}")
+    settings, known = {}, {s.name: s for s in model.settings}
+    for text in args.settings:
+        k, _, v = text.partition("=")
+        if k not in known:
+            ap.error(f"--model {model.name} has no setting {k!r}"
+                     + (f": it has {', '.join(known)}" if known else ""))
+        try:
+            settings[k] = known[k].read(v)
+        except ValueError as e:
+            ap.error(str(e))
     args.style = args.style or "default"
     if args.hide_junk or args.page:
         args.style = replace(STYLES[args.style], hide_junk=args.hide_junk,
@@ -102,7 +117,7 @@ def main(argv=None) -> int:
         ap.error("a formula, or --cxt FILE, is required")
 
     try:
-        pattern = model.compile(args.formula, simplify=not args.no_simplify)
+        pattern = model.compile(args.formula, simplify=not args.no_simplify, **settings)
     except ConstantFormula as e:
         print(e)
         return 0
@@ -149,6 +164,9 @@ def main(argv=None) -> int:
               f"(formula: {r.expected}); "
               f"{model.forced_text if r.forced else 'NOT forced'}")
         _write(args, "_folded", model.to_svg(pattern, env, **drawing), "the folding for these inputs")
+        steps = model.to_steps(pattern, env)
+        if steps:
+            _write(args, "_steps", steps[0], f"how to fold it, in {steps[1]} steps")
         with open(args.out + "_folded.fold", "w") as f:
             json.dump(model.to_fold(pattern, env), f)
         print(f"wrote {args.out}_folded.fold")

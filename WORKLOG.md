@@ -287,3 +287,12 @@ gates (flat, rigid, others later), and an optional folding simulator.
   one-sided Tseitin, complementary clauses merged, so that sheets are 3 to 30 times smaller than
   the reference's. FOLD files checked with the handoff's independent checker. Limit 3000 tiles
   (about 10 s for 1734 tiles).
+
+## Session — 2026-12-24: ribbon and curtain
+
+- **Ribbon, curtain** (`models/tanzaku/`, `docs/tanzaku.md`): a port to Python of the "logic tanzaku" handoff
+  (the user's `tanzaku-handoff.zip`), one strip whose end falls on T or F, and the whole truth table on one uncut
+  strip. Same creases, FOLD files and step texts as the reference JavaScript on hundreds of random formulas.
+- The interface of the models gained **settings** (`Setting`: page controls, `--set` on the command line),
+  **folding steps** (`to_steps`: a button in the page, `_steps.svg`) and `scroll`, for drawings that must
+  not shrink to fit the page.
