@@ -20,7 +20,7 @@ def build(site: Path = ROOT / "site") -> Path:
         shutil.copy(f, site / f.name)
     with zipfile.ZipFile(site / "origami_logic.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted((ROOT / "origami_logic").rglob("*")):
-            if f.suffix in (".py", ".json"):
+            if f.suffix in (".py", ".json", ".js"):
                 z.write(f, f.relative_to(ROOT))
     return site
 

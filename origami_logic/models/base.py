@@ -21,7 +21,7 @@ class Capabilities:
     crossings: bool           # two signals can cross
     fan_out: bool             # one signal can feed several gates
     repeated_vars_tied: bool  # the paper itself forces the copies of a variable to agree
-    fold_angle: str           # "flat" (180 degrees only) or "continuous"
+    fold_angle: str           # "flat" (180 degrees only) "right" (walls at 90 degrees too) or "continuous"
 
 
 @dataclass(frozen=True)
@@ -47,6 +47,7 @@ class Setting:
     low: float = 0
     high: float = 0
     unit: str = ""
+    view: bool = False  # it only changes the drawings: pattern.settings can be updated afterwards
 
     def read(self, value):
         """The value given as text or number, checked. Raises ValueError."""

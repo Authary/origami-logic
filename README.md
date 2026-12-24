@@ -36,7 +36,7 @@ install: Python itself runs in your browser (Pyodide, loaded from the jsDelivr C
 formulas and contexts stay there. The exception is the button *Simulate in 3D*, which sends the
 folding to the page of [Origami Simulator](https://origamisimulator.org).
 
-*Show the folding steps* (`ribbon` and `curtain`) draws the folding one fold at a time.
+*Show the folding steps* (`ribbon`, `curtain`, `walled-garden` and `branch`) draws the folding step by step.
 
 *Show in 3D* opens the folding in the page itself (`rigid-pleat`, `twist` and `blossom`): drag to turn it,
 scroll to zoom, and use the sliders to fold it from flat or to exaggerate the heights. It refolds
@@ -179,9 +179,46 @@ ribbon; `--set slant=30` and `--set width=120` change the look. The paper does n
 creases of a same variable agree. These models are a port of the "logic tanzaku" handoff: see
 [docs/tanzaku.md](docs/tanzaku.md).
 
+### Walled garden
+
+![(x | y) & (~x | z) as a garden, with x true](examples/garden_folded.svg)
+
+`--model walled-garden` folds the formula **in relief from one uncut rectangle**, after C. S. Peirce's existential
+graphs. Things side by side are joined by "and", a wall around something means "not", and the low
+beds are the variables. To read it, press the beds of the true variables flat; then, from the inside out,
+press flat every court that still holds something standing. **If the formula is true, nothing is left.**
+
+```
+python -m origami_logic --model walled-garden "(x | y) & (~x | z)" x=1 y=0 z=0 --set turn=60 -o out
+```
+
+`out_steps.svg` shows [how to fold the garden and how to read it](examples/garden_steps.svg). `--set show=left`
+draws what is left in the end; `turn` and `tilt` move the viewer, and are sliders in the page. The paper
+alone decides nothing: every state can be folded, and the rules choose. This is a port of the "walled
+garden logic" handoff: see [docs/garden.md](docs/garden.md).
+
+### Branch in leaf
+
+![(x | y) & (~x | z) as a branch, for x = 1, y = 0, z = 1](examples/branch_folded.svg)
+
+`--model branch` grows the formula into a **branch with leaves, folded flat from one uncut convex sheet** by the
+tree method of origami design. A cluster of leaves is a variable, told by their number, and a kink in its
+stalk means "not". A fork means "and", a stem with alternate shoots means "or". To evaluate, close the false
+leaves; then, towards the foot, every fork with a closed branch and every stem with only closed shoots.
+**The formula is true if the branch is still open; a false one closes into a single stick.**
+
+```
+python -m origami_logic --model branch "(x | y) & (~x | z)" x=1 y=0 z=1 -o out
+```
+
+`out_steps.svg` shows [how to fold it and how to read it](examples/branch_steps.svg). This model is the JavaScript
+of the "logic in leaf" handoff, unchanged: nothing to install for the web page, but the command line needs
+[Node.js](https://nodejs.org) (12 or later). See [docs/branch.md](docs/branch.md).
+
 To add a model, implement `FoldingModel` (`origami_logic/models/base.py`) and register it in
 `origami_logic/models/__init__.py`. `tests/test_models.py` runs the same checks on every
-registered model.
+registered model. A model can also be written in JavaScript: see `origami_logic/javascript.py`
+and `models/branch/`.
 
 ## How it works
 
@@ -195,7 +232,8 @@ registered model.
 | `fca.py` | formal contexts (.cxt), proper-premise implication basis, basis → formula |
 | `layout.py` | places the gadgets and routes the wires |
 | `render.py` | drawing styles, SVG and FOLD output |
-| `models/` | the interface of the folding models, and the models: `flat.py` (wraps the modules above), `rigid_pleat/`, `twist/`, `blossom/`, `loom/`, `tanzaku/` (ribbon and curtain) |
+| `models/` | the interface of the folding models, and the models: `flat.py` (wraps the modules above), `rigid_pleat/`, `twist/`, `blossom/`, `loom/`, `tanzaku/` (ribbon and curtain), `garden/` (walled garden), `branch/` (branch in leaf) |
+| `javascript.py` | runs a model written in JavaScript: in the browser's engine for the page, in Node.js otherwise |
 | `web.py`, `web/` | the functions the web page calls, and the page |
 
 Conventions (from the paper): wires are three consecutive lattice lines, a mandatory

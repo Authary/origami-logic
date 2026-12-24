@@ -25,6 +25,11 @@ def _api(f):
     return call
 
 
+def _read(model, settings: str) -> dict:
+    chosen = json.loads(settings)
+    return {s.name: s.read(chosen[s.name]) for s in model.settings if s.name in chosen}
+
+
 @_api
 def info():
     models = [get_model(name) for name in MODELS]
@@ -54,9 +59,7 @@ def compile(text: str, model_name: str, style: str, settings: str = "{}"):
     global _current
     _current = None
     model = get_model(model_name)
-    chosen = json.loads(settings)
-    pattern = model.compile(text, **{s.name: s.read(chosen[s.name]) for s in model.settings
-                                     if s.name in chosen})
+    pattern = model.compile(text, **_read(model, settings))
     drawing = {"style": style} if model.styles else {}
     _current = (model, pattern, drawing)
     return {"svg": model.to_svg(pattern, **drawing), "variables": pattern.variables,
@@ -69,7 +72,22 @@ def fold(env_json: str):
     env = {k: bool(v) for k, v in json.loads(env_json).items()}
     r = model.read(pattern, env)
     return {"svg": model.to_svg(pattern, env, **drawing), "output": r.output, "ok": r.ok,
-            "notes": model.folding_notes(pattern, env), "fold": model.to_fold(pattern, env)}
+            "notes": model.folding_notes(pattern, env)}
+
+
+@_api
+def adjust(env_json: str, settings: str):
+    """The folding again after a change of settings that only concern the view."""
+    model, pattern, drawing = _current
+    pattern.settings.update(_read(model, settings))
+    return {"svg": model.to_svg(pattern, {k: bool(v) for k, v in json.loads(env_json).items()}, **drawing)}
+
+
+@_api
+def fold_file(env_json: str):
+    """The folding in the FOLD format, asked for only when it is saved or sent."""
+    model, pattern, _ = _current
+    return model.to_fold(pattern, {k: bool(v) for k, v in json.loads(env_json).items()})
 
 
 @_api

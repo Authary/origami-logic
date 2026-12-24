@@ -19,8 +19,9 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["origami_logic", "origami_logic.models", "origami_logic.models.rigid_pleat", "origami_logic.models.twist", "origami_logic.models.blossom", "origami_logic.models.loom", "origami_logic.models.tanzaku"]
+packages = ["origami_logic", "origami_logic.models", "origami_logic.models.rigid_pleat", "origami_logic.models.twist", "origami_logic.models.blossom", "origami_logic.models.loom", "origami_logic.models.tanzaku", "origami_logic.models.garden", "origami_logic.models.branch"]
 
 [tool.setuptools.package-data]
 "origami_logic.models.rigid_pleat" = ["gates.json"]
 "origami_logic.models.twist" = ["twists.json"]
+"origami_logic.models.branch" = ["branch.js", "bridge.js"]

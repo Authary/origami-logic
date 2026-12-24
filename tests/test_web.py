@@ -21,7 +21,7 @@ def test_compile_then_fold(model):
     assert r["variables"] == ["a", "b", "c"] and "<svg" in r["svg"]
     f = json.loads(web.fold('{"a": true, "b": false, "c": true}'))
     assert (f["output"], f["ok"]) == (False, True)
-    assert f["fold"]["edges_vertices"]
+    assert json.loads(web.fold_file('{"a": true, "b": false, "c": true}'))["edges_vertices"]
 
 
 def test_errors_are_messages():
@@ -43,3 +43,4 @@ def test_build(tmp_path):
     assert "origami_logic/web.py" in names
     assert "origami_logic/models/rigid_pleat/gates.json" in names
     assert "origami_logic/models/twist/twists.json" in names
+    assert "origami_logic/models/branch/branch.js" in names

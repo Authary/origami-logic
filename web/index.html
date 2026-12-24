@@ -137,7 +137,8 @@ function draw() {
   const svg = $("drawing").firstElementChild;
   if (!svg.getAttribute("viewBox"))
     svg.setAttribute("viewBox", `0 0 ${parseFloat(svg.getAttribute("width"))} ${parseFloat(svg.getAttribute("height"))}`);
-  const sheet = shows !== "folded" || !folded, box = svg.viewBox.baseVal, least = sheet ? .75 : .5;
+  const box = svg.viewBox.baseVal, least = shows === "folded" && folded ? .5 : .75;
+  const sheet = shows === "steps" || (least === .75 && box.height > 1.5 * box.width);  // read from top to bottom
   $("drawing").classList.toggle("scroll", model().scroll);
   $("drawing").classList.toggle("sheet", model().scroll && sheet);
   svg.style.setProperty("--least-w", least * box.width + "px");
@@ -186,11 +187,11 @@ function buildSettings() {
     if (s.choices.length) {
       input = document.createElement("select");
       input.append(...s.choices.map(([v, text]) => new Option(text, v)));
-      input.onchange = () => { chosen[s.name] = input.value; forgetAutomatic(); compile(); };
+      input.onchange = () => { chosen[s.name] = input.value; if (s.view) return adjust(); forgetAutomatic(); compile(); };
     } else {
       input = Object.assign(document.createElement("input"), { type: "range", min: s.low, max: s.high });
-      input.oninput = () => { value.textContent = input.value + s.unit; };
-      input.onchange = () => { chosen[s.name] = Number(input.value); compile(); };
+      input.oninput = () => { value.textContent = input.value + s.unit; if (s.view) { chosen[s.name] = Number(input.value); adjust(); } };
+      if (!s.view) input.onchange = () => { chosen[s.name] = Number(input.value); compile(); };
     }
     input.id = "set-" + s.name;
     if (s.default !== null) input.value = s.default;
@@ -198,6 +199,23 @@ function buildSettings() {
     if (!s.choices.length) row.append(value);
     return row;
   }));
+}
+/** Redraw after a change of view, one drawing at a time: while the slider moves, some are skipped. */
+let adjusting = false, again = false;
+async function adjust() {
+  if (adjusting) { again = true; return; }
+  if (!folded) return;
+  adjusting = true;
+  do {
+    again = false;
+    const me = latest, r = await python("adjust", JSON.stringify(env), JSON.stringify(chosen));
+    if (!folded) break;
+    if (me !== latest) { again = true; continue; }  // another folding came in between
+    if (r.error) { fail(r.error); break; }
+    folded.svg = r.svg; steps = null;
+    if (shows === "steps") await show("steps"); else draw();
+  } while (again);
+  adjusting = false;
 }
 /** Settings left to the model suit one formula: let it choose again for another. */
 function forgetAutomatic() { for (const s of model().settings ?? []) if (s.default === null) delete chosen[s.name]; }
@@ -277,16 +295,17 @@ $("in3d").onclick = () => { in3d = !space(); if (in3d) shows = "folded"; draw();
 $("folding").oninput = e => { if (view) { view.animation = null; view.setFold(Number(e.target.value)); } };
 $("heights").oninput = e => { $("times").textContent = "×" + e.target.value; view?.setHeights(Number(e.target.value)); };
 $("svg").onclick = () => save(shown().svg, "image/svg+xml", shows + ".svg");
-$("fold").onclick = () => save(JSON.stringify(folded.fold), "application/json", "folded.fold");
+const foldFile = () => python("fold_file", JSON.stringify(env));
+$("fold").onclick = async () => save(JSON.stringify(await foldFile()), "application/json", "folded.fold");
 $("pdf").onclick = () => window.print();
 $("simulate").onclick = () => {
-  const site = "https://origamisimulator.org", fold = folded.fold;
+  const site = "https://origamisimulator.org", file = foldFile();
   // no such demo: otherwise its default one loads after our folding and replaces it
   const tab = window.open(site + "/?model=none");
-  const send = e => {
+  const send = async e => {
     if (e.origin !== site || e.source !== tab || e.data?.status !== "ready") return;
     removeEventListener("message", send);
-    tab.postMessage({ op: "importFold", fold }, site);
+    tab.postMessage({ op: "importFold", fold: await file }, site);
   };
   addEventListener("message", send);
 };

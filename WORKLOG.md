@@ -296,3 +296,13 @@ gates (flat, rigid, others later), and an optional folding simulator.
 - The interface of the models gained **settings** (`Setting`: page controls, `--set` on the command line),
   **folding steps** (`to_steps`: a button in the page, `_steps.svg`) and `scroll`, for drawings that must
   not shrink to fit the page.
+- **Walled garden** (`models/garden/`, `docs/garden.md`): a port of the "walled garden logic" handoff (the user's
+  `garden-handoff.zip`), Peirce's existential graphs in relief on one sheet. Same FOLD files, readings and
+  texts as the reference on random formulas; its geometric checker is now in the tests.
+- Settings that only change the view (`Setting.view`) redraw without compiling, so the garden turns
+  with its slider. The page asks for the FOLD file only when it is saved or sent.
+- **Branch in leaf** (`models/branch/`, `docs/branch.md`): the "logic in leaf" handoff (the user's `branch-handoff.zip`). Its
+  designer advised against porting it, so its `branch.js` is used unchanged, through `origami_logic/javascript.py`:
+  the browser's engine in the page, a Node.js process on the command line and in the tests.
+- The page downloads its Python packages again when a download fails (it happened in about half of the
+  automated runs, and the page did not start).

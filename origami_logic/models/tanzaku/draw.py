@@ -3,41 +3,27 @@
 from __future__ import annotations
 
 import math
-from xml.sax.saxutils import escape
 
 import numpy as np
 
+from ..svg import document as _svg, num as _n, text, wrap as _wrap
 from .geometry import Curtain, Ribbon
 
 FRONT, BACK, EDGE, INK, FAINT = "#2437c9", "#ffffff", "#10174f", "#15183a", "#8a90b8"
 MOUNTAIN, VALLEY = "#d22b1f", "#2437c9"
 GROUND = "#ffd23e"  # white paper needs a coloured ground to be seen
 MAX_STEPS = 400  # on one sheet: beyond, it is too heavy for a browser
-FONT = "'Zen Kaku Gothic New','Hiragino Sans',Arial,sans-serif"
 CREASES = {"U": f'stroke="{INK}" stroke-width="1.3"', "F": f'stroke="{FAINT}" stroke-width=".8"',
            "M": f'stroke="{MOUNTAIN}" stroke-width="2" stroke-dasharray="9 3 2 3"',
            "V": f'stroke="{VALLEY}" stroke-width="2" stroke-dasharray="6 3"'}
-
-
-def _n(x) -> str:
-    s = f"{x:.2f}".rstrip("0").rstrip(".")
-    return "0" if s == "-0" else s
 
 
 def _points(poly, X, Y, dx=0.0, dy=0.0) -> str:
     return " ".join(f"{_n(X(x) + dx)},{_n(Y(y) + dy)}" for x, y in poly)
 
 
-def _text(x, y, size, text, anchor="start", weight=400, fill=INK, opacity=1.0) -> str:
-    fade = f' opacity="{opacity}"' if opacity < 1 else ""
-    return (f'<text x="{_n(x)}" y="{_n(y)}" font-size="{_n(size)}" font-weight="{weight}" '
-            f'text-anchor="{anchor}" fill="{fill}"{fade}>{escape(text)}</text>')
-
-
-def _svg(w, h, body, title, ground) -> str:
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {_n(w)} {_n(h)}" width="{_n(w)}" '
-            f'height="{_n(h)}" font-family="{FONT}">\n<title>{escape(title)}</title>\n'
-            f'<rect width="{_n(w)}" height="{_n(h)}" fill="{ground}"/>\n' + "\n".join(body) + "\n</svg>")
+def _text(x, y, size, content, anchor="start", weight=400, fill=INK, opacity=1.0) -> str:
+    return text(x, y, size, content, fill, anchor, weight, opacity)
 
 
 def _flap(poly, front, X, Y, k, shadow) -> str:
@@ -232,15 +218,6 @@ class _Steps:
         return (f'<path d="M{_n(A[0])} {_n(A[1])}Q{_n(C[0])} {_n(C[1])} {P(-6, 0)}" fill="none" '
                 f'stroke="{MOUNTAIN}" stroke-width="2.2"/>'
                 f'<path d="M{P(4, 0)}L{P(-8, 6)}L{P(-8, -6)}z" fill="{MOUNTAIN}"/>')
-
-
-def _wrap(text, width, most=3):
-    lines = [""]
-    for word in text.split(" "):
-        if lines[-1] and len(lines[-1]) + 1 + len(word) > width:
-            lines.append("")
-        lines[-1] = f"{lines[-1]} {word}".strip()
-    return lines if len(lines) <= most else [*lines[:most - 1], lines[most - 1] + " …"]
 
 
 def steps(model: Ribbon | Curtain, title: str, lines: list[str], limit=None, W=900.0) -> str:

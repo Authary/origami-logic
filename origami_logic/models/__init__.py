@@ -18,6 +18,8 @@ MODELS = {
     "loom": ("loom", "LoomModel"),
     "ribbon": ("tanzaku", "RibbonModel"),
     "curtain": ("tanzaku", "CurtainModel"),
+    "walled-garden": ("garden", "GardenModel"),
+    "branch": ("branch", "BranchModel"),
 }
 
 
