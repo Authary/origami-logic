@@ -339,7 +339,11 @@ class RigidPleatModel(FoldingModel):
                                     "vertices_coords": self.pose(p, st, sharpest)[0].tolist()}]
         return fold
 
-    def to_svg(self, p: Pattern, env=None, scale=10.0) -> str:
+    def figure(self, formula, assignment=None, state=None) -> str:
+        return self.to_svg(self.compile(formula), assignment, scale=20.0, coloured=True)
+
+    def to_svg(self, p: Pattern, env=None, scale=10.0, coloured=False) -> str:
+        """`coloured`: the panels in the colours of the 3D view."""
         s, pad = p.sheet, 2.5
         lo, hi = s.points.min(0) - pad, s.points.max(0) + pad
         w, h = (hi - lo) * scale
@@ -347,6 +351,9 @@ class RigidPleatModel(FoldingModel):
         st = self.state(p, env) if env is not None else None
         out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w:.1f}" height="{h:.1f}" viewBox="0 0 {w:.1f} {h:.1f}">',
                f'<polygon points="{" ".join(xy(s.points[v]) for v in s.outline)}" fill="#f4f4f0" stroke="#111"/>']
+        if coloured:
+            out += [f'<polygon points="{" ".join(xy(s.points[v]) for v in q)}" fill="rgb{c}"/>'
+                    for q, c in zip(s.panels, self.panel_colours(p, st))]
         for a, b in s.creases:
             colour = "#111" if st is None else "#0b4fd6" if st.values[a, b] > 0 else "#c8102e"
             out.append(f'<path d="M{xy(s.points[a])}L{xy(s.points[b])}" stroke="{colour}" fill="none"/>')

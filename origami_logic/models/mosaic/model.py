@@ -125,11 +125,18 @@ class MosaicModel(FoldingModel):
     def to_svg(self, p: Pattern, env=None) -> str:
         if env is None:
             return frame(p.ask("pattern", {"width": 900}), p.text, PAGE)
-        env = self._env(p, env)
-        picture = p.ask("picture", {"width": 900, "height": 800, "mark": {p.names[v]: b for v, b in env.items()}})
+        return self._picture(p, self._env(p, env))
+
+    def _picture(self, p: Pattern, env=None) -> str:
+        """With `env`, its square is framed."""
+        mark = {"mark": {p.names[v]: b for v, b in env.items()}} if env is not None else {}
+        picture = p.ask("picture", {"width": 900, "height": 800, **mark})
         if self._legend(p):
             picture = under(picture, self._legend(p), INK)
         return frame(room_for_text(picture), self._title(p, env), GROUND)
+
+    def figure(self, formula, assignment=None, state=None) -> str:
+        return self._picture(self.compile(formula), assignment)
 
     def to_steps(self, p: Pattern, env, limit=None):
         self._env(p, env)

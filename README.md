@@ -38,6 +38,10 @@ folding to the page of [Origami Simulator](https://origamisimulator.org).
 
 *Show the folding steps* (`ribbon`, `curtain`, `walled-garden`, `branch` and `mosaic`) draws the folding step by step.
 
+*How to read it*, under the kind of origami, opens a help panel beside the drawing, for readers who know neither
+origami nor this program: what one sees, how to read it, an example with pictures, why it works. It exists for
+every kind but `flat`, `twist` and `blossom`.
+
 *Show in 3D* opens the folding in the page itself (`rigid-pleat`, `twist` and `blossom`): drag to turn it,
 scroll to zoom, and use the sliders to fold it from flat or to exaggerate the heights. It refolds
 when an input is switched. It needs WebGL 2, which current browsers have; nothing is sent
@@ -252,6 +256,7 @@ and `models/mosaic/`.
 | `render.py` | drawing styles, SVG and FOLD output |
 | `models/` | the interface of the folding models, and the models: `flat.py` (wraps the modules above), `rigid_pleat/`, `twist/`, `blossom/`, `loom/`, `tanzaku/` (ribbon and curtain), `garden/` (walled garden), `branch/` (branch in leaf), `mosaic/` (truth table) |
 | `javascript.py` | runs a model written in JavaScript: in the browser's engine for the page, in Node.js otherwise |
+| `explanations.json`, `explanations.py` | the text of the page's help panel; its pictures are drawn by the models (`FoldingModel.figure`) |
 | `web.py`, `web/` | the functions the web page calls, and the page |
 
 Conventions (from the paper): wires are three consecutive lattice lines, a mandatory

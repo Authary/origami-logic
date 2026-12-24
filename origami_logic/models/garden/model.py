@@ -103,6 +103,11 @@ class GardenModel(FoldingModel):
             return p.creases.svg(p.text)
         return draw.relief(p.garden, self._state(p, env), self._title(p, env), p.settings["turn"], p.settings["tilt"])
 
+    def figure(self, formula, assignment=None, state="standing") -> str:
+        p = self.compile(formula, show="left")
+        return draw.relief(p.garden, self._state(p, None if state == "standing" else assignment),
+                           self._title(p, assignment), p.settings["turn"], p.settings["tilt"])
+
     def to_steps(self, p: Pattern, env, limit=None):
         paper = self._paper(p)
         return draw.steps(p.garden, self._env(p, env), p.creases, p.text, [paper[0].upper() + paper[1:] + "."],

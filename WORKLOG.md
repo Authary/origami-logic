@@ -309,3 +309,9 @@ gates (flat, rigid, others later), and an optional folding simulator.
 - **Mosaic** (`models/mosaic/`, `docs/mosaic.md`): the "truth table mosaic" handoff (the user's `mosaic-handoff.zip`), its
   `mosaic.js` used unchanged like the branch's. Models can now offer their own examples in the page
   (`FoldingModel.examples`).
+- **Help panel** in the page (`origami_logic/explanations.json`): a text for seven models, its pictures drawn by the models.
+  Five come from the user's `explanations1.json`, where only one sentence was changed (the garden's "Try it" names our
+  choice "What is left in the end"). Rigid folding and the loom are condensed from the user's `rigid_explanation.md`
+  and `loom_explanation.md`: what concerns the design project (gears in detail, heart, octagonal body, proofs) is left out,
+  and the introduction, comparison and glossary now cover them. `tests/test_explanations.py` checks the text's claims on our models.
+  To explain another model, add it to `models` in the JSON file: its button then appears.

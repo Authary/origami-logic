@@ -22,6 +22,7 @@ build-backend = "setuptools.build_meta"
 packages = ["origami_logic", "origami_logic.models", "origami_logic.models.rigid_pleat", "origami_logic.models.twist", "origami_logic.models.blossom", "origami_logic.models.loom", "origami_logic.models.tanzaku", "origami_logic.models.garden", "origami_logic.models.branch", "origami_logic.models.mosaic"]
 
 [tool.setuptools.package-data]
+"origami_logic" = ["explanations.json"]
 "origami_logic.models.rigid_pleat" = ["gates.json"]
 "origami_logic.models.twist" = ["twists.json"]
 "origami_logic.models.branch" = ["branch.js", "bridge.js"]

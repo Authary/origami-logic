@@ -158,6 +158,10 @@ class CurtainModel(_TanzakuModel):
         return [f"the inputs choose the ribbon on the light ground, {c.name}: it lands on "
                 f"{'T' if c.value else 'F'}. The paper is the same for all inputs"]
 
+    def figure(self, formula, assignment=None, state=None) -> str:
+        p = self.compile(formula)
+        return draw.folded_curtain(p.curtain, p.text, assignment, k=28)  # small, with letters large enough
+
     def to_svg(self, p: Pattern, env=None) -> str:
         if env is None:
             return draw.pattern(p.curtain, p.text)

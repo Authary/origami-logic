@@ -126,8 +126,16 @@ class BranchModel(FoldingModel):
     def to_svg(self, p: Pattern, env=None) -> str:
         if env is None:
             return frame(_branch("pattern", p.source, {"width": 900}), p.text, "#fff")
-        plant = _branch("plant", p.source, self._env(p, env), p.settings["show"], {"width": 900, "height": 820})
+        return self._plant(p, self._env(p, env))
+
+    def _plant(self, p: Pattern, env) -> str:
+        """Fully open if `env` is None."""
+        plant = _branch("plant", p.source, env, p.settings["show"], {"width": 900, "height": 820})
         return frame(room_for_text(plant), self._title(p, env), GROUND)
+
+    def figure(self, formula, assignment=None, state="open") -> str:
+        p = self.compile(formula, show="left")
+        return self._plant(p, None if state == "open" else self._env(p, assignment))
 
     def to_steps(self, p: Pattern, env, limit=None):
         env = self._env(p, env)

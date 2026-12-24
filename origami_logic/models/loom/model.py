@@ -154,6 +154,9 @@ class LoomModel(FoldingModel):
                                 "faceOrders": orders}]
         return fold
 
+    def figure(self, formula, assignment=None, state=None) -> str:
+        return self.to_svg(self.compile(formula), assignment, width=400.0)  # small, with large letters
+
     def to_svg(self, p: Pattern, env=None, width=1000.0) -> str:
         s = p.sheet
         W, H = s.size
@@ -211,7 +214,7 @@ class LoomModel(FoldingModel):
                *labels, "</g>"]
         if env is not None and st is None:
             out.append(f'<text x="{width / 2:.0f}" y="{margin * k * 0.6:.1f}" fill="{MOUNTAIN}" '
-                       f'font-family="Georgia, serif" font-size="{size:.2f}" text-anchor="middle">'
+                       f'font-family="Georgia, serif" font-size="{min(size, width / 30):.2f}" text-anchor="middle">'
                        "no flat folding: the formula is false for these inputs</text>")
         return "\n".join(out + ["</svg>"])
 

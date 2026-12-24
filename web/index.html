@@ -56,9 +56,38 @@ main { display:flex; align-items:center; justify-content:center; padding:24px; h
 .sliders label { display:flex; align-items:center; gap:9px; margin:0; }
 .sliders input { width:130px; accent-color:var(--blue); }
 .sliders small { color:var(--soft); }
+.about { display:flex; align-items:baseline; gap:12px; margin:8px 0 0; font-size:14px; color:var(--soft); }
+.about span { flex:1; font-style:italic; }
+.about button { flex:none; font-size:14px; padding:4px 11px; }
+#help { border-left:1px solid var(--line); background:var(--card); height:100vh; position:sticky; top:0; overflow:auto;
+        padding:26px 26px 40px; overflow-wrap:anywhere; }
+body.helping { grid-template-columns:minmax(290px,340px) 1fr minmax(340px,430px); }
+#help header { display:flex; align-items:start; gap:12px; }
+#help h2 { font-weight:normal; font-size:25px; line-height:1.25; margin:0; flex:1; }
+#help h2:focus { outline:none; }
+#help h3 { font-weight:normal; font-size:18px; color:var(--blue); margin:24px 0 6px; }
+#help h4 { font-weight:bold; font-size:16px; margin:0 0 6px; }
+#help p { margin:0 0 10px; }
+#help .tagline { color:var(--soft); font-style:italic; margin:2px 0 12px; }
+#help ul, #help ol { margin:0; padding-left:20px; }
+#help li { margin-bottom:6px; }
+#help table { border-collapse:collapse; width:100%; font-size:14px; line-height:1.4; margin:4px 0 12px; overflow-wrap:normal; }
+#help th, #help td { text-align:left; vertical-align:top; padding:6px 8px 6px 0; border-bottom:1px solid var(--line); font-weight:normal; }
+#help thead th { color:var(--soft); }
+#help figure { margin:14px 0; }
+#help figure img { display:block; max-width:100%; max-height:300px; margin:auto; border-radius:4px; }
+#help figure .wait { height:200px; border-radius:4px; background:var(--paper); }
+#help figcaption { font-size:14px; color:var(--soft); text-align:center; margin-top:6px; }
+#help details { border-top:1px solid var(--line); padding:10px 0; }
+#help details:first-of-type { margin-top:28px; }
+#help summary { cursor:pointer; color:var(--blue); }
+#help details > :nth-child(2) { margin-top:10px; }
+#help dt { font-weight:bold; font-size:15px; } #help dd { margin:0 0 8px; }
+@media (max-width:1180px) { body.helping { grid-template-columns:minmax(290px,370px) 1fr; }
+  #help { position:fixed; right:0; top:0; bottom:0; height:auto; width:min(430px,100vw); z-index:2; box-shadow:0 0 24px #0003; } }
 @media (max-width:760px) { body { display:block; } aside { border:0; } main { height:100vw; position:static; } }
 @media print { #drawing.scroll { display:block !important; overflow:visible; } #drawing.scroll svg { min-width:0; min-height:0; height:100% !important; }
-  #space { display:none !important; } #drawing { display:block !important; } aside { display:none; } body { display:block; background:none; } main { height:96vh; padding:0; }
+  #space, #help { display:none !important; } #drawing { display:block !important; } aside { display:none; } body { display:block; background:none; } main { height:96vh; padding:0; }
   * { print-color-adjust:exact; -webkit-print-color-adjust:exact; } }
 </style>
 </head>
@@ -78,6 +107,7 @@ main { display:flex; align-items:center; justify-content:center; padding:24px; h
 
   <label for="model">Kind of origami</label>
   <select id="model"></select>
+  <p class="about" id="about" hidden><span id="tagline"></span><button id="explain" aria-expanded="false" aria-controls="help">How to read it</button></p>
   <div id="styleBox" hidden><label for="style">Drawing style</label><select id="style"></select></div>
   <div id="settings"></div>
 
@@ -108,6 +138,7 @@ main { display:flex; align-items:center; justify-content:center; padding:24px; h
     </div>
   </div>
 </main>
+<section id="help" aria-labelledby="helpTitle" hidden></section>
 
 <script type="module">
 import { View3D, supported } from "./view3d.js";
@@ -177,6 +208,62 @@ async function show(view, me = latest) {
   draw();
   if (space()) load3d(me);
 }
+
+/** The help panel. It stays open from one kind of origami to another, when they have a text. */
+let helping = false;
+const texts = {}, pictures = {};  // what Python has already given
+function el(tag, props, ...children) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...children);
+  return e;
+}
+const bullets = (list, tag = "ul") => el(tag, {}, ...list.map(t => el("li", {}, t)));
+const table = ({ head, rows }) => el("table", {},
+  el("thead", {}, el("tr", {}, ...head.map(t => el("th", { scope: "col" }, t)))),
+  el("tbody", {}, ...rows.map(r => el("tr", {}, ...r.map((t, i) => i ? el("td", {}, t) : el("th", { scope: "row" }, t))))));
+
+const paragraphs = list => (list ?? []).map(t => t.head ? table(t) : el("p", {}, t));
+
+async function help(focus = false) {
+  const name = $("model").value, open = helping && !!model().tagline;
+  $("about").hidden = !model().tagline;
+  $("tagline").textContent = model().tagline ?? "";
+  $("explain").setAttribute("aria-expanded", open);
+  if (!open) { $("help").hidden = true; document.body.classList.remove("helping"); return; }
+  const r = texts[name] ??= await python("explain", name);
+  if (r.error) { delete texts[name]; return fail(r.error); }
+  if (name !== $("model").value || !helping) return;  // changed in the meantime
+  const { common, model: m } = r, x = m.example;
+  const drawings = x.figures.map(f => el("div", { className: "wait" }));
+  $("help").replaceChildren(
+    el("header", {}, el("h2", { id: "helpTitle", tabIndex: -1 }, m.name), el("button", { onclick: closeHelp }, "Close")),
+    el("p", { className: "tagline" }, m.tagline),
+    el("p", {}, m.summary),
+    el("h3", {}, "What you see"), bullets(m.see),
+    el("h3", {}, "How to read it"), bullets(m.read),
+    el("h3", {}, "Example"), el("h4", {}, x.title), ...paragraphs(x.text),
+    ...(x.table ? [table(x.table)] : []), ...paragraphs(x.after),
+    ...x.figures.map((f, i) => el("figure", {}, drawings[i], el("figcaption", {}, f.caption))),
+    el("h3", {}, "Why it works"), ...paragraphs(m.why),
+    el("h3", {}, "Try it"), bullets(m.tryit),
+    el("h3", {}, "Good to know"), bullets(m.notes),
+    el("details", {}, el("summary", {}, common.title), ...paragraphs(common.intro)),
+    el("details", {}, el("summary", {}, common.compare.title), table(common.compare)),
+    el("details", {}, el("summary", {}, "A few origami words"),
+      el("dl", {}, ...common.glossary.flatMap(([word, text]) => [el("dt", {}, word), el("dd", {}, text)]))));
+  $("help").hidden = false; $("help").scrollTop = 0;
+  document.body.classList.add("helping");
+  if (focus) $("helpTitle").focus();
+  for (const [i, place] of drawings.entries()) {
+    const key = name + i;
+    const p = pictures[key] ??= await python("picture", name, i);
+    if (p.error) { delete pictures[key]; place.className = ""; place.textContent = p.error; continue; }
+    // as images, so that the drawings cannot disturb one another
+    place.replaceWith(el("img", { alt: x.figures[i].caption, src: "data:image/svg+xml," + encodeURIComponent(p.svg) }));
+    if (name !== $("model").value) return;  // the others will be drawn if one comes back
+  }
+}
+function closeHelp() { helping = false; help(); $("explain").focus(); }
 
 /** The controls of the model's own settings. */
 function buildSettings() {
@@ -289,7 +376,9 @@ function save(text, type, name) {
 
 $("go").onclick = () => { names = {}; forgetAutomatic(); compile(); };
 $("formula").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("go").click(); } };
-$("model").onchange = () => { buildSettings(); compile(); };
+$("model").onchange = () => { buildSettings(); compile(); help(); };
+$("explain").onclick = () => { if (helping) closeHelp(); else { helping = true; help(true); } };
+$("help").onkeydown = e => { if (e.key === "Escape") closeHelp(); };
 $("style").onchange = compile;
 $("flat").onclick = () => show(shows === "pattern" ? "folded" : "pattern");
 $("steps").onclick = () => show(shows === "steps" ? "folded" : "steps");
@@ -334,6 +423,7 @@ else {
   $("model").append(...info.models.map(m => new Option(m.description, m.name)));
   $("model").value = "flat";
   buildSettings();
+  help();
   $("style").append(...info.styles.map(s => new Option(`${s.name}: ${s.description}`, s.name)));
   env = { a: true, b: true, c: true };
   compile();
