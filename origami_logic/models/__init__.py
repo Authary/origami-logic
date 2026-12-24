@@ -20,6 +20,7 @@ MODELS = {
     "curtain": ("tanzaku", "CurtainModel"),
     "walled-garden": ("garden", "GardenModel"),
     "branch": ("branch", "BranchModel"),
+    "mosaic": ("mosaic", "MosaicModel"),
 }
 
 

@@ -306,3 +306,6 @@ gates (flat, rigid, others later), and an optional folding simulator.
   the browser's engine in the page, a Node.js process on the command line and in the tests.
 - The page downloads its Python packages again when a download fails (it happened in about half of the
   automated runs, and the page did not start).
+- **Mosaic** (`models/mosaic/`, `docs/mosaic.md`): the "truth table mosaic" handoff (the user's `mosaic-handoff.zip`), its
+  `mosaic.js` used unchanged like the branch's. Models can now offer their own examples in the page
+  (`FoldingModel.examples`).

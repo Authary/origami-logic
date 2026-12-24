@@ -7,13 +7,12 @@ interface of the models; the formulas are read here, and handed over as text."""
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from ...errors import FormulaError, LayoutError
+from ...errors import LayoutError
 from ...formula import Const, Expr, Not, Var, evaluate, parse, variables
-from ...javascript import Module
+from ...javascript import Module, source_text
 from ..base import Capabilities, ConstantFormula, FoldingModel, Reading, Setting
 from ..svg import embed, frame, room_for_text, step_sheet, text, wrap
 
@@ -21,22 +20,6 @@ HERE = Path(__file__).parent
 GROUND, INK = "#f6b8a0", "#1c2b22"
 MAX_TIPS = 40  # branch.js's own limit
 _branch = Module(HERE / "branch.js", HERE / "bridge.js", "Branch")
-_WORDS = re.compile(r"(?i)(iff|implies|not|and|or|xor|true|false)$")
-
-
-def _source(e: Expr) -> str:
-    """The formula in the syntax of branch.js, with all its brackets."""
-    if isinstance(e, Var):
-        if _WORDS.match(e.name):
-            raise FormulaError(f"{e.name!r} cannot be the name of a variable in this model")
-        return e.name
-    if isinstance(e, Const):
-        return "1" if e.value else "0"
-    if isinstance(e, Not):
-        return "!" + _source(e.arg)
-    sign = {"AND": "&", "NAND": "&", "OR": "|", "NOR": "|", "XOR": "^", "IMP": "->", "IFF": "<->"}[e.op]
-    inner = f"({_source(e.left)} {sign} {_source(e.right)})"
-    return "!" + inner if e.op in ("NAND", "NOR") else inner
 
 
 def _join(a, b, absorbing: bool):
@@ -100,7 +83,7 @@ class BranchModel(FoldingModel):
             raise ConstantFormula(literals)
         if 2 * literals + 1 > MAX_TIPS:  # a literal has at least two leaves, and there is the foot
             raise LayoutError(f"this branch would need more than {MAX_TIPS} tips: try a shorter formula")
-        source = _source(expr)
+        source = source_text(expr)
         r = _branch("compile", source)
         return Pattern(text, expr, sorted(variables(expr)), {"show": show}, source, r["tips"], r["paper"])
 

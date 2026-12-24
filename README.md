@@ -36,7 +36,7 @@ install: Python itself runs in your browser (Pyodide, loaded from the jsDelivr C
 formulas and contexts stay there. The exception is the button *Simulate in 3D*, which sends the
 folding to the page of [Origami Simulator](https://origamisimulator.org).
 
-*Show the folding steps* (`ribbon`, `curtain`, `walled-garden` and `branch`) draws the folding step by step.
+*Show the folding steps* (`ribbon`, `curtain`, `walled-garden`, `branch` and `mosaic`) draws the folding step by step.
 
 *Show in 3D* opens the folding in the page itself (`rigid-pleat`, `twist` and `blossom`): drag to turn it,
 scroll to zoom, and use the sliders to fold it from flat or to exaggerate the heights. It refolds
@@ -215,10 +215,28 @@ python -m origami_logic --model branch "(x | y) & (~x | z)" x=1 y=0 z=1 -o out
 of the "logic in leaf" handoff, unchanged: nothing to install for the web page, but the command line needs
 [Node.js](https://nodejs.org) (12 or later). See [docs/branch.md](docs/branch.md).
 
+### Mosaic
+
+![The mosaic of ~((a & d) | (b & e) | (c & f)): Sierpinski's triangle](examples/mosaic_folded.svg)
+
+`--model mosaic` folds the **truth table of the formula as a picture, from one uncut strip** of paper with two
+colours. There is a square for each assignment, dark where the formula is true, white where it is false; the
+bars beside the grid show where each variable is true, and the square of the given inputs is framed. The picture
+depends only on the meaning of the formula: equivalent formulas over the same variables give the same mosaic. The one
+above, `~((a & d) | (b & e) | (c & f))`, is Sierpinski's triangle; the page offers other remarkable ones.
+
+```
+python -m origami_logic --model mosaic "(x | y) & (~x | z)" x=1 y=0 z=1 -o out
+```
+
+`out_steps.svg` shows [how to fold it](examples/mosaic_steps.svg). `--set order=gray` arranges the squares as in
+a Karnaugh map. At most 8 variables. Like the branch, this is the designer's JavaScript unchanged, and it needs
+Node.js on the command line. See [docs/mosaic.md](docs/mosaic.md).
+
 To add a model, implement `FoldingModel` (`origami_logic/models/base.py`) and register it in
 `origami_logic/models/__init__.py`. `tests/test_models.py` runs the same checks on every
 registered model. A model can also be written in JavaScript: see `origami_logic/javascript.py`
-and `models/branch/`.
+and `models/mosaic/`.
 
 ## How it works
 
@@ -232,7 +250,7 @@ and `models/branch/`.
 | `fca.py` | formal contexts (.cxt), proper-premise implication basis, basis → formula |
 | `layout.py` | places the gadgets and routes the wires |
 | `render.py` | drawing styles, SVG and FOLD output |
-| `models/` | the interface of the folding models, and the models: `flat.py` (wraps the modules above), `rigid_pleat/`, `twist/`, `blossom/`, `loom/`, `tanzaku/` (ribbon and curtain), `garden/` (walled garden), `branch/` (branch in leaf) |
+| `models/` | the interface of the folding models, and the models: `flat.py` (wraps the modules above), `rigid_pleat/`, `twist/`, `blossom/`, `loom/`, `tanzaku/` (ribbon and curtain), `garden/` (walled garden), `branch/` (branch in leaf), `mosaic/` (truth table) |
 | `javascript.py` | runs a model written in JavaScript: in the browser's engine for the page, in Node.js otherwise |
 | `web.py`, `web/` | the functions the web page calls, and the page |
 

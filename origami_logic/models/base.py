@@ -85,6 +85,7 @@ class FoldingModel(ABC):
     forced_text = "forced by the crease pattern"  # what Reading.forced means
     styles = False  # to_svg takes `style`, a render.Style or the name of one
     settings: tuple[Setting, ...] = ()  # keyword arguments of compile, all optional
+    examples: tuple[tuple[str, str], ...] = ()  # (name, formula) worth trying with this model
     scroll = False  # the drawings have a natural size: when the page is small, scroll them
 
     @abstractmethod

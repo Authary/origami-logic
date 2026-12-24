@@ -15,7 +15,7 @@ from origami_logic import web
 from origami_logic.errors import FormulaError, LayoutError
 from origami_logic.formula import assignments, evaluate, parse, variables
 from origami_logic.models import ConstantFormula, get_model
-from origami_logic.models.branch.model import HERE, _literals, _source
+from origami_logic.models.branch.model import HERE, _literals
 
 pytestmark = pytest.mark.skipif(not (shutil.which("node") or shutil.which("nodejs")), reason="needs Node.js")
 model = get_model("branch")
@@ -63,7 +63,7 @@ def test_counting_literals():
     for text, count in (("a ^ b", 4), ("~(a & b)", 2), ("a ^ b ^ c", 10), ("a & (b | 1)", 1), ("a & 0", False),
                         ("a nor 0", 1), ("(a <-> b) -> c", 5)):
         assert _literals(parse(text))[0] == count
-    assert _source(parse("a nand (b -> ~c)")) == "!(a & (b -> !c))"
+    assert javascript.source_text(parse("a nand (b -> ~c)")) == "!(a & (b -> !c))"
 
 
 def test_limits_and_errors():

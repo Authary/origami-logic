@@ -51,15 +51,27 @@ def frame(svg: str, title, ground) -> str:
     return f'{svg[:i]}<title>{escape(title)}</title><rect width="{w}" height="{h}" fill="{ground}"/>{svg[i:]}'
 
 
+def under(svg: str, caption: str, fill, size=20.0) -> str:
+    """The drawing with a caption under it, on as many lines as needed."""
+    w, h = _size(svg)
+    lines = wrap(caption, max(10, int(w / (0.55 * size))), 12)
+    height = h + 1.4 * size * len(lines) + 0.6 * size
+    head = svg[:svg.index(">") + 1].replace(f'viewBox="0 0 {num(w)} {num(h)}"', f'viewBox="0 0 {num(w)} {num(height)}"'
+                                            ).replace(f' height="{num(h)}"', f' height="{num(height)}"')
+    words = "".join(text(w / 2, h + 1.4 * size * (i + 1), size, l, fill, "middle") for i, l in enumerate(lines))
+    return head + svg[svg.index(">") + 1:svg.rindex("</svg>")] + words + "</svg>"
+
+
 def room_for_text(svg: str, pad=4.0) -> str:
-    """The drawing enlarged if some of its centred texts stick out, at the same width as before."""
+    """The drawing enlarged if some of its texts, centred or ending at a point, stick out, at the same width as before."""
     w, h = _size(svg)
     x0, y0, x1, y1 = 0.0, 0.0, w, h
-    for x, y, size, words in re.findall(r'<text x="([-\d.]+)" y="([-\d.]+)" text-anchor="middle" '
-                                        r'font-size="([\d.]+)"[^>]*>([^<]*)<', svg):
+    for x, y, anchor, size, words in re.findall(r'<text x="([-\d.]+)" y="([-\d.]+)" text-anchor="(middle|end)" '
+                                                r'font-size="([\d.]+)"[^>]*>([^<]*)<', svg):
         x, y, size = float(x), float(y), float(size)
         half = 0.32 * size * len(unescape(words))
-        x0, x1 = min(x0, x - half - pad), max(x1, x + half + pad)
+        middle = x if anchor == "middle" else x - half
+        x0, x1 = min(x0, middle - half - pad), max(x1, middle + half + pad)
         y0, y1 = min(y0, y - 0.8 * size - pad), max(y1, y + 0.25 * size + pad)
     if (x0, y0, x1, y1) == (0, 0, w, h):
         return svg

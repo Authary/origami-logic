@@ -68,13 +68,14 @@ def main(argv=None) -> int:
                          "pleats on one sheet, which folds flat only when the formula is true), "
                          "ribbon (a strip whose end falls on T or F), curtain (the whole truth "
                          "table on one uncut strip), walled-garden (courts in relief, which "
-                         "can all be pressed flat when the formula is true) or branch (a branch in "
-                         "leaf, still open in the end when the formula is true; needs Node.js)")
+                         "can all be pressed flat when the formula is true), branch (a branch in "
+                         "leaf, still open in the end when the formula is true; needs Node.js) "
+                         "or mosaic (the truth table as a picture in two colours; needs Node.js)")
     ap.add_argument("--set", metavar="NAME=VALUE", action="append", default=[], dest="settings",
                     help="setting of the model; ribbon and curtain have form=written or reduced, "
                          "slant=20 to 60 (degrees) and width=40 to 180 (percent); "
                          "walled-garden has show=inputs or left, turn=-180 to 180 and tilt=25 to "
-                         "90 (degrees); branch has show=left or inputs")
+                         "90 (degrees); branch has show=left or inputs; mosaic has order=plain or gray")
     ap.add_argument("-o", "--out", default="circuit", help="output file prefix")
     ap.add_argument("--pdf", action="store_true", help="also write PDF versions of the SVGs")
     ap.add_argument("--style", choices=list(STYLES),

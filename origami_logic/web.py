@@ -36,7 +36,7 @@ def info():
     return {"models": [{"name": m.name, "description": m.description, "styles": m.styles,
                         "scene": type(m).scene is not FoldingModel.scene,
                         "steps": type(m).to_steps is not FoldingModel.to_steps,
-                        "scroll": m.scroll, "settings": [asdict(s) for s in m.settings]}
+                        "scroll": m.scroll, "examples": m.examples, "settings": [asdict(s) for s in m.settings]}
                        for m in models],
             "styles": [{"name": s.name, "description": s.description} for s in STYLES.values()]}
 

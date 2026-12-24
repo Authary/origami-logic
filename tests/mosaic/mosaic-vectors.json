@@ -1,0 +1,22 @@
+[
+{"formula":"x","order":"plain","vars":["x"],"rows":[],"table":["TF"],"start":1,"length":3,"folds":1,"ops":"0 00"},
+{"formula":"x","order":"gray","vars":["x"],"rows":[],"table":["TF"],"start":1,"length":3,"folds":1,"ops":"0 00"},
+{"formula":"1","order":"plain","vars":[],"rows":[],"table":["T"],"start":1,"length":1,"folds":0,"ops":"0"},
+{"formula":"1","order":"gray","vars":[],"rows":[],"table":["T"],"start":1,"length":1,"folds":0,"ops":"0"},
+{"formula":"x & y","order":"plain","vars":["x","y"],"rows":["x"],"table":["TF","FF"],"start":1,"length":7,"folds":5,"ops":"0 003 01 0"},
+{"formula":"x & y","order":"gray","vars":["x","y"],"rows":["x"],"table":["TF","FF"],"start":1,"length":7,"folds":5,"ops":"0 003 01 0"},
+{"formula":"x | y","order":"plain","vars":["x","y"],"rows":["x"],"table":["TT","TF"],"start":1,"length":8,"folds":6,"ops":"0 01 003 00"},
+{"formula":"x | y","order":"gray","vars":["x","y"],"rows":["x"],"table":["TT","TF"],"start":1,"length":8,"folds":6,"ops":"0 01 003 00"},
+{"formula":"x ^ y","order":"plain","vars":["x","y"],"rows":["x"],"table":["FT","TF"],"start":0,"length":9,"folds":7,"ops":"0 003 003 00"},
+{"formula":"x ^ y","order":"gray","vars":["x","y"],"rows":["x"],"table":["FT","TF"],"start":0,"length":9,"folds":7,"ops":"0 003 003 00"},
+{"formula":"x -> y","order":"plain","vars":["x","y"],"rows":["x"],"table":["TF","TT"],"start":1,"length":8,"folds":6,"ops":"0 003 003 0"},
+{"formula":"x -> y","order":"gray","vars":["x","y"],"rows":["x"],"table":["TF","TT"],"start":1,"length":8,"folds":6,"ops":"0 003 003 0"},
+{"formula":"(x | y) & (!x | z)","order":"plain","vars":["x","y","z"],"rows":["x"],"table":["TFTF","TTFF"],"start":1,"length":20,"folds":20,"ops":"0 0011 0011 003 01 0 0011 0"},
+{"formula":"(x | y) & (!x | z)","order":"gray","vars":["x","y","z"],"rows":["x"],"table":["TFFT","TTFF"],"start":1,"length":18,"folds":16,"ops":"0 0011 0 003 003 0 0011 0"},
+{"formula":"(a & b) | (b & c) | (a & c)","order":"plain","vars":["a","b","c"],"rows":["a"],"table":["TTTF","TFFF"],"start":1,"length":12,"folds":6,"ops":"0 0 0 003 01 0 0 00"},
+{"formula":"(a & b) | (b & c) | (a & c)","order":"gray","vars":["a","b","c"],"rows":["a"],"table":["TTFT","TFFF"],"start":1,"length":16,"folds":12,"ops":"0 0 0011 003 003 0 0 00"},
+{"formula":"(a & b) ^ (c & d)","order":"plain","vars":["a","b","c","d"],"rows":["a","b"],"table":["FTTT","TFFF","TFFF","TFFF"],"start":0,"length":31,"folds":25,"ops":"0 0011 0 01 003 0 0 001 03 0011 0 01 01 0 0 00"},
+{"formula":"(a & b) ^ (c & d)","order":"gray","vars":["a","b","c","d"],"rows":["a","b"],"table":["FTTT","TFFF","TFFF","TFFF"],"start":0,"length":31,"folds":25,"ops":"0 0011 0 01 003 0 0 001 03 0011 0 01 01 0 0 00"},
+{"formula":"!((a & d) | (b & e) | (c & f))","order":"plain","vars":["a","b","c","d","e","f"],"rows":["a","b","c"],"table":["FFFFFFFT","FFFFFFTT","FFFFFTFT","FFFFTTTT","FFFTFFFT","FFTTFFTT","FTFTFTFT","TTTTTTTT"],"start":0,"length":127,"folds":107,"ops":"0 0 0 0 0 0 0 003 01 0 0011 0 0 0 0 03 03 0 0 0 0 0011 0011 003 01 0 0 0 0011 0 0 03 03 0 0 0011 0011 0 0 003 01 0 0011 0 0011 0 0011 03 03 0011 0011 0011 0011 0011 0011 003 01 0 0 0 0 0 0 0"},
+{"formula":"!((a & d) | (b & e) | (c & f))","order":"gray","vars":["a","b","c","d","e","f"],"rows":["a","b","c"],"table":["FFFFFTFF","FFFFTTFF","FFFFTTTT","FFFFFTTF","FTTFFTTF","TTTTTTTT","FFTTTTFF","FFTFFTFF"],"start":0,"length":130,"folds":112,"ops":"0 0 0 0 0 0011 0011 01 01 0 0011 0 0011 0 0 03 03 0 0 0 0011 0 0 01 003 0011 0 0011 0 0 0 03 03 0011 0 0011 0 0011 0 003 003 0 0 0 0 0 0 03 001 0 0011 0 0 0 0011 01 01 0 0011 0011 0 0011 0011 0"}
+]

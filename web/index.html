@@ -32,7 +32,7 @@ fieldset { border:0; padding:0; margin:16px 0 0; }
 legend { margin-top:0; }
 .inputs button { border-radius:20px; padding:4px 13px; }
 .inputs button[aria-pressed=true] { background:var(--gold); border-color:var(--gold); color:#2a2113; }
-#examples button { font-size:13px; padding:4px 9px; }
+#examples button, #more button { font-size:13px; padding:4px 9px; }
 #status { min-height:1.5em; margin:18px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
 #status.error { color:var(--red); font:14px/1.45 ui-monospace,Menlo,Consolas,monospace; }
 #notes { color:var(--soft); font-size:14px; padding-left:18px; overflow-wrap:anywhere; }
@@ -74,6 +74,7 @@ main { display:flex; align-items:center; justify-content:center; padding:24px; h
     <label class="file">Open a context (.cxt)<input type="file" id="cxt" accept=".cxt"></label>
   </div>
   <div class="row" id="examples" aria-label="Examples"></div>
+  <div class="row" id="more" aria-label="Examples for this kind of origami"></div>
 
   <label for="model">Kind of origami</label>
   <select id="model"></select>
@@ -180,6 +181,8 @@ async function show(view, me = latest) {
 /** The controls of the model's own settings. */
 function buildSettings() {
   chosen = {};
+  $("more").replaceChildren(...(model().examples ?? []).map(e => example(...e)));
+  $("more").hidden = !model().examples?.length;
   $("settings").replaceChildren(...(model().settings ?? []).map(s => {
     const row = Object.assign(document.createElement("label"), { className: "setting" });
     const value = document.createElement("output");
@@ -320,8 +323,9 @@ $("cxt").onchange = async e => {
   forgetAutomatic();
   compile();
 };
-$("examples").append(...EXAMPLES.map(t => Object.assign(document.createElement("button"),
-  { textContent: t, onclick: () => { $("formula").value = t; $("go").click(); } })));
+const example = (name, formula) => Object.assign(document.createElement("button"),
+  { textContent: name, title: formula, onclick: () => { $("formula").value = formula; $("go").click(); } });
+$("examples").append(...EXAMPLES.map(t => example(t, t)));
 
 const info = await python("info");
 if (info.error) fail("The program could not start: " + info.error);

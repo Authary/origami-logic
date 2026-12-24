@@ -10,12 +10,34 @@ throw comes back as a JavaScriptError."""
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
-from .errors import LayoutError
+from .errors import FormulaError, LayoutError
+from .formula import Const, Expr, Not, Var
+
+_WORDS = re.compile(r"(?i)(iff|implies|not|and|or|xor|true|false)$")
+
+
+def source_text(e: Expr, names: dict[str, str] | None = None) -> str:
+    """The formula in the syntax shared by the designer's modules, with all its brackets. `names`:
+    other names for the variables."""
+    if isinstance(e, Var):
+        name = names[e.name] if names else e.name
+        if _WORDS.match(name):
+            raise FormulaError(f"{name!r} cannot be the name of a variable in this model")
+        return name
+    if isinstance(e, Const):
+        return "1" if e.value else "0"
+    if isinstance(e, Not):
+        return "!" + source_text(e.arg, names)
+    sign = {"AND": "&", "NAND": "&", "OR": "|", "NOR": "|", "XOR": "^", "IMP": "->", "IFF": "<->"}[e.op]
+    inner = f"({source_text(e.left, names)} {sign} {source_text(e.right, names)})"
+    return "!" + inner if e.op in ("NAND", "NOR") else inner
+
 
 _CALL = """(api => text => {
   try { const [name, args] = JSON.parse(text); return JSON.stringify({ result: api[name](...args) }); }
