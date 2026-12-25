@@ -8,7 +8,7 @@ import pytest
 from origami_logic.cli import main
 from origami_logic.errors import FormulaError
 from origami_logic.logic.formula import parse
-from origami_logic.models import MODELS, ConstantFormula, get_model
+from origami_logic.models import MODELS, get_model
 
 # SHA-256 of the flat model's crease patterns, taken before the models were separated.
 # A change here means that the flat model draws something else: intended or not?
@@ -108,7 +108,9 @@ def test_command_line_errors(tmp_path, capsys):
     assert main(["a | 1", "--model", "rigid-pleat", "-o", out]) == 0
     assert "always 1" in capsys.readouterr().out
     for bad in (["a ^ b", "a=1", "-o", out],
-                ["a ^ b", "--model", "rigid-pleat", "--style", "mono", "-o", out]):
+                ["a ^ b", "--model", "rigid-pleat", "--style", "mono", "-o", out],
+                ["a ^ b", "--model", "walled-garden", "--no-simplify", "-o", out],
+                ["a ^ b", "--style", "unknown", "-o", out]):
         with pytest.raises(SystemExit):
             main(bad)
     assert not (tmp_path / "r_folded.svg").exists()

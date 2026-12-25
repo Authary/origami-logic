@@ -14,7 +14,8 @@ import origami_logic.models.javascript as javascript
 from origami_logic import web
 from origami_logic.errors import FormulaError, LayoutError
 from origami_logic.logic.formula import assignments, evaluate, parse, variables
-from origami_logic.models import ConstantFormula, get_model
+from origami_logic.errors import ConstantFormula
+from origami_logic.models import get_model
 from origami_logic.models.branch.model import HERE, _literals
 
 pytestmark = pytest.mark.skipif(not (shutil.which("node") or shutil.which("nodejs")), reason="needs Node.js")
@@ -106,7 +107,7 @@ def test_drawings_and_fold_file():
 
 
 def test_long_names_and_accents_cross_the_bridge():
-    r = json.loads(web.compile("right_angle -> ~b", "branch", "default"))
+    r = json.loads(web.compile("right_angle -> ~b", "branch"))
     assert "right_angle" in json.loads(web.fold('{"right_angle": true, "b": false}'))["svg"]
     assert "¬right_angle" in json.loads(web.steps('{"right_angle": true, "b": true}', 24))["svg"]
     assert r["variables"] == ["b", "right_angle"]

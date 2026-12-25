@@ -10,7 +10,8 @@ import pytest
 
 from origami_logic.errors import LayoutError
 from origami_logic.logic.formula import assignments, parse
-from origami_logic.models import ConstantFormula, get_model
+from origami_logic.errors import ConstantFormula
+from origami_logic.models import get_model
 from origami_logic.models.blossom.tree import Literal, to_gate_tree
 from origami_logic.models.blossom.vertex import (GATES, INPUTS, closing_error, foldable_sets,
                                                    folds, solve)
@@ -65,7 +66,7 @@ def test_tree_is_shallow_and_constants_vanish():
     assert to_gate_tree(parse(" & ".join("abcdefgh"))).depth == 3
     assert to_gate_tree(parse("(a | 0) & 1")) == Literal("a")
     with pytest.raises(ConstantFormula):
-        model.compile("a | 1", simplify=False)
+        model.compile("a | 1", form="written")
 
 
 def test_random_formulas():
@@ -73,7 +74,7 @@ def test_random_formulas():
     done = 0
     while done < 12:
         try:
-            p = model.compile(random_formula(rng, 3), simplify=done % 2 == 0)
+            p = model.compile(random_formula(rng, 3), form="simplified" if done % 2 == 0 else "written")
         except ConstantFormula:
             continue
         assert model.verify(p) == [], p.text
@@ -129,4 +130,4 @@ def test_constants_and_size_limit():
     with pytest.raises(ConstantFormula):
         model.compile("a | ~a")
     with pytest.raises(LayoutError, match="limit"):
-        model.compile(" ^ ".join(f"x{i}" for i in range(10)), simplify=False)
+        model.compile(" ^ ".join(f"x{i}" for i in range(10)), form="written")

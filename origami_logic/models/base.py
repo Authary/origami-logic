@@ -7,21 +7,32 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Iterator
 
-from ..errors import LayoutError  # noqa: F401  (raised by compile)
-from ..logic.formula import assignments
+from ..errors import ConstantFormula, SettingError  # noqa: F401  (raised by compile)
+from ..logic.formula import Expr, assignments, evaluate, parse, variables
+from ..logic.simplify import simplify
 
 
 SCENE_STEPS = (0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0)  # of the folding, from flat
 
 
-@dataclass(frozen=True)
-class Capabilities:
-    """What a model can and cannot do, so that shared code never has to guess."""
-    rigid_motion: bool        # panels stay rigid during the whole motion, not only once folded
-    crossings: bool           # two signals can cross
-    fan_out: bool             # one signal can feed several gates
-    repeated_vars_tied: bool  # the paper itself forces the copies of a variable to agree
-    fold_angle: str           # "flat" (180 degrees only) "right" (walls at 90 degrees too) or "continuous"
+@dataclass
+class Pattern:
+    """What `compile` returns. Each model adds its own attributes."""
+    text: str
+    expr: Expr
+    variables: list[str]  # the names an assignment `env` must give a value to
+    settings: dict        # the value of every setting of the model, those it chose itself included
+
+    def values(self, env) -> dict[str, bool]:
+        """The assignment, checked, with nothing but the variables of the formula."""
+        missing = set(self.variables) - set(env)
+        if missing:
+            raise ValueError(f"missing values for {sorted(missing)}")
+        return {v: bool(env[v]) for v in self.variables}
+
+    def title(self, env=None) -> str:
+        values = " ".join(f"{v}={int(b)}" for v, b in self.values(env).items()) if env else ""
+        return f"{self.text}: {values}" if values else self.text
 
 
 @dataclass(frozen=True)
@@ -47,59 +58,76 @@ class Setting:
     low: float = 0
     high: float = 0
     unit: str = ""
-    view: bool = False  # it only changes the drawings: pattern.settings can be updated afterwards
+    view: bool = False  # it only changes the drawing of the folding: pattern.settings can be updated afterwards
 
     def read(self, value):
-        """The value given as text or number, checked. Raises ValueError."""
+        """The value given as text or number, checked."""
         if self.choices:
             if value not in [v for v, _ in self.choices]:
-                raise ValueError(f"{self.name} must be one of {', '.join(v for v, _ in self.choices)}")
+                raise SettingError(f"{self.name} must be one of {', '.join(v for v, _ in self.choices)}")
             return value
         try:
             x = float(value)
         except ValueError:
             x = math.nan
         if not self.low <= x <= self.high:
-            raise ValueError(f"{self.name} must be a number from {self.low:g} to {self.high:g}")
+            raise SettingError(f"{self.name} must be a number from {self.low:g} to {self.high:g}")
         return x
 
 
-class ConstantFormula(ValueError):
-    """The formula's value is fixed, and the model has nothing to fold for it."""
+# For the models with a choice of circuits. A model with a setting "form" has the value "written".
+SIMPLIFY = Setting("form", "Formula", default="simplified", choices=(
+    ("simplified", "Simplified first"), ("written", "As written")))
 
-    def __init__(self, value):
-        super().__init__(f"the formula is always {int(value)}: nothing to fold")
-        self.value = int(value)
+
+def versions(p: Pattern) -> list[Expr]:
+    """The formula as written and, if the settings allow it, simplified."""
+    return [p.expr] + ([simplify(p.expr)] if p.settings["form"] == "simplified" else [])
 
 
 class FoldingModel(ABC):
-    """A pattern (what `compile` returns) is the model's own business, except for its
-    attribute `variables`: the names an assignment `env` must give a value to, and, if the
-    model has settings, `settings`: the dictionary of their values."""
-
     name: str
     description: str
-    capabilities: Capabilities
     output_name = "output wire"
     check_text = ""  # what `verify` establishes beyond the outputs, if anything
     forced_text = "forced by the crease pattern"  # what Reading.forced means
-    styles = False  # to_svg takes `style`, a render.Style or the name of one
-    settings: tuple[Setting, ...] = ()  # keyword arguments of compile, all optional
+    settings: tuple[Setting, ...] = ()  # keyword arguments of compile
     examples: tuple[tuple[str, str], ...] = ()  # (name, formula) worth trying with this model
     scroll = False  # the drawings have a natural size: when the page is small, scroll them
 
+    def compile(self, text: str, **settings) -> Pattern:
+        """Formula -> pattern. Raises FormulaError, SettingError, ConstantFormula or LayoutError."""
+        expr = parse(text)
+        chosen = {s.name: s.default for s in self.settings} | self.read_settings(settings)
+        return self.build(Pattern(text, expr, variables(expr), chosen))
+
+    def read_settings(self, given: dict) -> dict:
+        """The values given for some of the settings, checked."""
+        known = {s.name: s for s in self.settings}
+        for name in given:
+            if name not in known:
+                raise SettingError(f"--model {self.name} has no setting {name!r}"
+                                   + (f": it has {', '.join(known)}" if known else ""))
+        return {k: known[k].read(v) for k, v in given.items() if v is not None}
+
     @abstractmethod
-    def compile(self, text: str, simplify: bool = True):
-        """Formula -> pattern. Raises FormulaError, ConstantFormula or LayoutError.
-        With `simplify`, the pattern may come from an equivalent, smaller formula."""
+    def build(self, p: Pattern) -> Pattern:
+        """The model's own pattern (use `vars(p)` for the common attributes)."""
 
     @abstractmethod
     def describe(self, pattern) -> list[str]:
         """What was built, and what the user has to know to fold it: lines of text."""
 
     @abstractmethod
+    def outcome(self, pattern, env) -> tuple[bool, bool]:
+        """The value read from the folds of the paper folded for the inputs `env`, and whether these
+        inputs admit no folding with the other value."""
+
     def read(self, pattern, env) -> Reading:
-        """Output of the paper folded for the inputs `env`, read from its folds."""
+        """Output of the paper folded for the inputs `env`, beside the formula's value."""
+        env = pattern.values(env)
+        output, forced = self.outcome(pattern, env)
+        return Reading(output, evaluate(pattern.expr, env), forced)
 
     @abstractmethod
     def to_svg(self, pattern, env=None) -> str:

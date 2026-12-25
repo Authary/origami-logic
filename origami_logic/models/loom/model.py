@@ -17,10 +17,10 @@ from xml.sax.saxutils import escape
 
 import numpy as np
 
-from ...errors import LayoutError
-from ...logic.formula import Const, Expr, evaluate, parse, variables
-from ...logic.simplify import simplify as simplify_formula
-from ..base import Capabilities, ConstantFormula, FoldingModel, Reading
+from ...errors import ConstantFormula, LayoutError
+from ...logic.formula import Const
+from ...logic.simplify import simplify
+from ..base import SIMPLIFY, FoldingModel, Pattern, versions
 from .geometry import S, Sheet, weave
 from .layers import Layers
 from .logic import Weaving
@@ -35,10 +35,7 @@ SCALES = ["#f4e9d3", "#efe2ca", "#f1e6d6", "#ede0c6", "#f3e8cf", "#efe4d2"]
 
 
 @dataclass
-class Pattern:
-    text: str
-    expr: Expr
-    variables: list[str]
+class LoomPattern(Pattern):
     weaving: Weaving
     sheet: Sheet
     _layers: Layers | None = None
@@ -48,25 +45,21 @@ class Pattern:
 class LoomModel(FoldingModel):
     name = "loom"
     description = "Loom: woven threads, folds flat only when true"
-    capabilities = Capabilities(rigid_motion=False, crossings=True, fan_out=True,
-                                repeated_vars_tied=True, fold_angle="flat")
+    settings = (SIMPLIFY,)
     output_name = "folds flat"
     forced_text = "decided by the crease pattern alone: every crease is folded, none is prescribed"
 
-    def compile(self, text: str, simplify: bool = True) -> Pattern:
-        expr = parse(text)
-        names = variables(expr)
-        simple = simplify_formula(expr)
+    def build(self, p: Pattern) -> LoomPattern:
+        simple = simplify(p.expr)
         if isinstance(simple, Const):
             raise ConstantFormula(simple.value)
-        options = [Weaving(expr, names)] + ([Weaving(simple, names)] if simplify else [])
-        weaving = min(options, key=lambda w: len(w.rows) * len(w.rows[0]))
+        weaving = min((Weaving(e, p.variables) for e in versions(p)), key=lambda w: len(w.rows) * len(w.rows[0]))
         tiles = len(weaving.rows) * len(weaving.rows[0])
         if tiles > MAX_TILES:
             raise LayoutError(f"this formula needs {tiles} tiles, more than the limit of {MAX_TILES}")
-        return Pattern(text, expr, names, weaving, weave(weaving.rows))
+        return LoomPattern(**vars(p), weaving=weaving, sheet=weave(weaving.rows))
 
-    def describe(self, p: Pattern) -> list[str]:
+    def describe(self, p: LoomPattern) -> list[str]:
         w, s = p.weaving, p.sheet
         hidden = len(w.threads) - len(p.variables) - 1
         return [f"one sheet woven from {len(w.rows)} x {len(w.rows[0])} tiles: {len(p.variables)} "
@@ -80,27 +73,24 @@ class LoomModel(FoldingModel):
                 "formula true, and not at all for the others"]
 
     # ----- folding
-    def layers(self, p: Pattern) -> Layers:
+    def layers(self, p: LoomPattern) -> Layers:
         if p._layers is None:
             p._layers = Layers(p.sheet)
         return p._layers
 
-    def state(self, p: Pattern, env):
+    def state(self, p: LoomPattern, env):
         """The true literals of a flat folding with these inputs and r at 0, or None."""
-        missing = set(p.variables) - set(env)
-        if missing:
-            raise ValueError(f"missing values for {sorted(missing)}")
-        bits = tuple(bool(env[v]) for v in p.variables)
+        bits = tuple(p.values(env).values())
         if bits not in p._states:
             L = self.layers(p)
             lits = [L.mountain(p.sheet.ports["W%d" % i][0]) for i in range(len(bits) + 1)]
             p._states[bits] = L.solve([x if b else -x for x, b in zip(lits, bits + (False,))])
         return p._states[bits]
 
-    def read(self, p: Pattern, env) -> Reading:
-        return Reading(self.state(p, env) is not None, bool(evaluate(p.expr, env)), True)
+    def outcome(self, p: LoomPattern, env):
+        return self.state(p, env) is not None, True
 
-    def folding_notes(self, p: Pattern, env) -> list[str]:
+    def folding_notes(self, p: LoomPattern, env) -> list[str]:
         st = self.state(p, env)
         if st is None:
             return ["with these inputs and r at 0 the sheet has no flat folding: the formula is false"]
@@ -108,7 +98,7 @@ class LoomModel(FoldingModel):
         return [f"a flat folding with r at 0: {m} mountains and "
                 f"{sum(t != 'B' for _, _, t in p.sheet.edges) - m} valleys, seen from the front"]
 
-    def _assignment(self, p: Pattern, env):
+    def _assignment(self, p: LoomPattern, env):
         """M, V or B for every edge, or U for the creases if there is no flat folding."""
         st = None if env is None else self.state(p, env)
         if st is None:
@@ -118,7 +108,7 @@ class LoomModel(FoldingModel):
                 for k, (_, _, t) in enumerate(p.sheet.edges)]
 
     # ----- output
-    def to_fold(self, p: Pattern, env=None) -> dict:
+    def to_fold(self, p: LoomPattern, env=None) -> dict:
         s = p.sheet
         asg = self._assignment(p, env)
         fold = {"file_spec": 1.1, "file_creator": "origami_logic loom", "file_title": p.text,
@@ -157,7 +147,7 @@ class LoomModel(FoldingModel):
     def figure(self, formula, assignment=None, state=None) -> str:
         return self.to_svg(self.compile(formula), assignment, width=400.0)  # small, with large letters
 
-    def to_svg(self, p: Pattern, env=None, width=1000.0) -> str:
+    def to_svg(self, p: LoomPattern, env=None, width=1000.0) -> str:
         s = p.sheet
         W, H = s.size
         k = (width - 2 * MARGIN) / W  # pixels per unit
@@ -202,9 +192,7 @@ class LoomModel(FoldingModel):
             x, yy = xy((-0.72 * margin, y)).split(",")
             labels.append(f'<text x="{x}" y="{float(yy) + .35 * size:.2f}" font-size="{size:.2f}">'
                           f'{escape(name)}</text>')
-        title = p.text if env is None else (
-            f"{p.text}: " + " ".join(f"{v}={int(bool(env[v]))}" for v in p.variables)
-            + ("" if st is not None else " (no flat folding)"))
+        title = p.title(env) + (" (no flat folding)" if env is not None and st is None else "")
         out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width:.0f}" height="{height:.0f}" '
                f'viewBox="0 0 {width:.0f} {height:.0f}">',
                f"<title>{escape(title)}</title>",

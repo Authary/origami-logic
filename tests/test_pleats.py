@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 import numpy as np
 from origami_logic.logic import formula as F
-from origami_logic.models import ConstantFormula
+from origami_logic.errors import ConstantFormula
 from origami_logic.models.pleats.rigid import RigidPleatModel
 from origami_logic.models.pleats.enumerate_states import truth_rows
 from origami_logic.models.pleats.gates import SHEETS, variants_for
@@ -77,7 +77,7 @@ class Gates(unittest.TestCase):
 class Sheets(unittest.TestCase):
     def test_same_sheets_as_the_javascript_version(self):
         for g in GOLDEN:
-            p = model.compile(g["formula"], simplify=False)
+            p = model.compile(g["formula"], form="written")
             got = [[v.variant.sheet, v.variant.constant, v.variant.swap, v.variant.mirror] for v in p.sheet.gates]
             self.assertEqual(got, g["gates"], g["formula"])
             np.testing.assert_allclose(p.sheet.points, g["points"], atol=1e-6, err_msg=g["formula"])
@@ -91,7 +91,7 @@ class Sheets(unittest.TestCase):
         rng = random.Random(7)
         for _ in range(40):
             text = random_formula(rng, rng.randrange(1, 9))
-            p = model.compile(text, simplify=False)
+            p = model.compile(text, form="written")
             self.assertEqual(model.verify(p), [], text)
 
     def test_simplified_formulas(self):
@@ -107,7 +107,7 @@ class Sheets(unittest.TestCase):
                     self.assertEqual(F.evaluate(expr, env), e.value, text)
                 continue
             self.assertEqual(model.verify(p), [], text)
-            self.assertLessEqual(len(p.sheet.gates), len(model.compile(text, simplify=False).sheet.gates))
+            self.assertLessEqual(len(p.sheet.gates), len(model.compile(text, form="written").sheet.gates))
 
     def test_link_matters(self):
         """A wrong vertex position must be noticed: the rigidity check is not vacuous."""

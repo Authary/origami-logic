@@ -14,14 +14,12 @@ from xml.sax.saxutils import escape
 
 import numpy as np
 
-from ...errors import LayoutError
-from ...logic.formula import Const, parse, variables
-from ...logic.simplify import simplify as simplify_formula
-from ..base import ConstantFormula
+from ...errors import ConstantFormula, LayoutError
+from ...logic.formula import Const
+from ..base import SIMPLIFY, Pattern, versions
+from .folding import PleatModel, PleatPattern
 from .gates import GateSheet, crease
-from .layout import End, Placed, Sheet, join, outline
-from .layout import _build as build_circuit
-from .rigid import Pattern, RigidPleatModel
+from .layout import End, Placed, Sheet, build_from, join, outline
 from .tree import gate_count, to_gate_tree
 
 LINKS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 22, 27, 33, 40, 50, 62, 77, 96, 120, 150, 190, 240, 300, 380, 480, 600]
@@ -109,14 +107,14 @@ def _surround(arms: int, circuit: Sheet) -> Sheet:
     return best[1]
 
 
-class TwistModel(RigidPleatModel):
+class TwistModel(PleatModel):
     name = "twist"
     description = "twist mandala, on a single sheet"
     output_name = "centre of the sheet"
+    settings = (SIMPLIFY,)
 
-    def compile(self, text: str, simplify: bool = True) -> Pattern:
-        expr = parse(text)
-        trees = [to_gate_tree(expr)] + ([to_gate_tree(simplify_formula(expr))] if simplify else [])
+    def build(self, p: Pattern) -> PleatPattern:
+        trees = [to_gate_tree(e) for e in versions(p)]
         for t in trees:
             if isinstance(t, Const):
                 raise ConstantFormula(t.value)
@@ -130,13 +128,13 @@ class TwistModel(RigidPleatModel):
         for tree in dict.fromkeys(trees):
             for start in (0, 4, 7, 10):
                 try:
-                    sheet = _surround(arms, build_circuit(tree, start))
+                    sheet = _surround(arms, build_from(tree, start))
                 except LayoutError:
                     continue
-                return Pattern(text, expr, variables(expr), sheet)
+                return PleatPattern(**vars(p), sheet=sheet)
         raise LayoutError("no mandala without overlaps was found for this formula")
 
-    def describe(self, p: Pattern) -> list[str]:
+    def describe(self, p: PleatPattern) -> list[str]:
         s = p.sheet
         arms = s.gates[0].variant.arms
         return [f"one sheet: {arms} copies of a circuit of {(len(s.gates) - 1) // arms} gates round a twist; "
@@ -144,7 +142,7 @@ class TwistModel(RigidPleatModel):
                 "fold all the pleats of a variable the same way, in every copy"]
 
     # ----- drawing
-    def to_svg(self, p: Pattern, env=None, width=1000.0) -> str:
+    def to_svg(self, p: PleatPattern, env=None, width=1000.0) -> str:
         s = p.sheet
         if env is None:
             X, st = np.c_[s.points, np.zeros(len(s.points))], None
@@ -176,8 +174,8 @@ class TwistModel(RigidPleatModel):
             body += [f'<path d="M{xy(X[a])}L{xy(X[b])}" stroke="{INK}" stroke-width="{.05 * k:.3f}"/>'
                      for a, b in s.creases]
         labels = []
-        for text, e, by_hand in self._input_ends(p):
-            if env is not None and not by_hand:
+        for text, e, kind in self.named_ends(p):
+            if env is not None and kind == "constant":
                 continue  # a finished folding needs no reminder of the constants
             tip = (X[e.t[0]] + X[e.t[1]]) / 2
             away = tip - (X[e.v[0]] + X[e.v[1]]) / 2
@@ -192,6 +190,3 @@ class TwistModel(RigidPleatModel):
             f'<g stroke-width="{.02 * k:.3f}" stroke-linejoin="round">', *body, "</g>",
             f'<g fill="{INK}" font-family="Georgia, serif" font-style="italic" text-anchor="middle">',
             *labels, "</g>", "</svg>"])
-
-    def labels(self, p: Pattern):
-        return [(t, tuple(p.sheet.points[e.t[0]])) for t, e, _ in self._input_ends(p)]

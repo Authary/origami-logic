@@ -201,8 +201,8 @@ def _attach(parent: Sheet, which: str, child: Sheet, start: int) -> list:
     return found
 
 
-def _build(node: Gate, start: int) -> Sheet:
-    kids = {k: _build(n, start) for k, n in (("a", node.a), ("b", node.b)) if isinstance(n, Gate)}
+def build_from(node: Gate, start: int) -> Sheet:
+    kids = {k: build_from(n, start) for k, n in (("a", node.a), ("b", node.b)) if isinstance(n, Gate)}
     best = (math.inf, None)
 
     def keep(s):
@@ -239,7 +239,7 @@ def _build(node: Gate, start: int) -> Sheet:
 def build(tree: Gate) -> Sheet:
     for start in (0, 4, 7, 10):  # on failure, retry with longer links everywhere
         try:
-            return _build(tree, start)
+            return build_from(tree, start)
         except LayoutError as err:
             last = err
     raise last

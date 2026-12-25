@@ -151,7 +151,7 @@ def test_svg_is_valid_xml_and_pdf(tmp_path):
     svg = circ.svg(circ.fold({"a": True, "b": False, "c": True}), {"a": True, "b": False, "c": True})
     ET.fromstring(svg)
     pytest.importorskip("cairosvg")
-    from origami_logic.models.flat.draw import svg_to_pdf
+    from origami_logic.output.pdf import svg_to_pdf
     svg_to_pdf(svg, str(tmp_path / "x.pdf"))
     assert (tmp_path / "x.pdf").read_bytes().startswith(b"%PDF")
 

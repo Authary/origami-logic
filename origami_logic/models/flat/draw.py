@@ -490,17 +490,6 @@ def to_svg(scene: Scene, style: str | Style | None = None) -> str:
     return (st.renderer or SvgRenderer)(st).render(scene)
 
 
-def svg_to_pdf(svg: str, path: str) -> None:
-    """Write the SVG as a vector PDF (needs the optional `cairosvg` package)."""
-    try:
-        import cairosvg
-    except ImportError as err:
-        raise RuntimeError("PDF output needs cairosvg: pip install cairosvg") from err
-    cairosvg.svg2pdf(bytestring=svg.encode(), write_to=path)
-
-
-# --- FOLD ---------------------------------------------------------------------------
-
 def to_fold(arr: Arrangement, paper: ConvexPaper, state: list[int]) -> str:
     """FOLD file (https://github.com/edemaine/fold) with the active creases and the
     paper boundary; faces are left for the importing tool to compute."""

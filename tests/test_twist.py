@@ -6,7 +6,8 @@ import numpy as np
 import pytest
 
 from origami_logic.errors import LayoutError
-from origami_logic.models import ConstantFormula, get_model
+from origami_logic.errors import ConstantFormula
+from origami_logic.models import get_model
 from origami_logic.models.pleats.enumerate_states import rigid_states
 from origami_logic.models.pleats.twist import TWISTS
 

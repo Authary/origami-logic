@@ -108,7 +108,6 @@ body.helping { grid-template-columns:minmax(290px,340px) 1fr minmax(340px,430px)
   <label for="model">Kind of origami</label>
   <select id="model"></select>
   <p class="about" id="about" hidden><span id="tagline"></span><button id="explain" aria-expanded="false" aria-controls="help">How to read it</button></p>
-  <div id="styleBox" hidden><label for="style">Drawing style</label><select id="style"></select></div>
   <div id="settings"></div>
 
   <fieldset><legend>Inputs (click to switch)</legend>
@@ -329,14 +328,13 @@ async function load3d(me) {
 async function compile() {
   const me = ++latest;
   say("Folding… (large formulas can take a minute)"); $("drawing").classList.add("busy");
-  $("styleBox").hidden = !model().styles;
   $("steps").hidden = !model().steps; $("all").hidden = true;
   if (shows === "steps" && !model().steps) shows = "folded";
   whole = false;
   for (const b of ["flat", "steps", "svg", "pdf", "fold", "simulate", "in3d"]) $(b).disabled = true;
   $("in3d").hidden = !has3d();
   $("inputs").replaceChildren();
-  const r = await python("compile", $("formula").value, $("model").value, $("style").value, JSON.stringify(chosen));
+  const r = await python("compile", $("formula").value, $("model").value, JSON.stringify(chosen));
   if (me !== latest) return;
   if (r.error) { $("notes").replaceChildren(); return fail(r.error); }
   pattern = r; folded = null;
@@ -379,7 +377,6 @@ $("formula").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preven
 $("model").onchange = () => { buildSettings(); compile(); help(); };
 $("explain").onclick = () => { if (helping) closeHelp(); else { helping = true; help(true); } };
 $("help").onkeydown = e => { if (e.key === "Escape") closeHelp(); };
-$("style").onchange = compile;
 $("flat").onclick = () => show(shows === "pattern" ? "folded" : "pattern");
 $("steps").onclick = () => show(shows === "steps" ? "folded" : "steps");
 $("all").onclick = () => { whole = true; steps = null; show("steps"); };
@@ -424,7 +421,6 @@ else {
   $("model").value = "flat";
   buildSettings();
   help();
-  $("style").append(...info.styles.map(s => new Option(`${s.name}: ${s.description}`, s.name)));
   env = { a: true, b: true, c: true };
   compile();
 }

@@ -147,7 +147,7 @@ def test_limits():
 
 @pytest.mark.parametrize("model", ["ribbon", "curtain"])
 def test_constants_have_a_strip(model):
-    r = json.loads(web.compile("1", model, "default"))
+    r = json.loads(web.compile("1", model))
     assert r["variables"] == [] and "error" not in r
     assert json.loads(web.fold("{}"))["output"] is True
     assert json.loads(web.steps("{}", 24))["count"] >= 2
@@ -156,10 +156,12 @@ def test_constants_have_a_strip(model):
 def test_page_settings():
     info = {m["name"]: m for m in json.loads(web.info())["models"]}
     assert [s["name"] for s in info["ribbon"]["settings"]] == ["form", "slant", "width"]
-    assert info["ribbon"]["steps"] and not info["flat"]["steps"] and info["flat"]["settings"] == []
-    r = json.loads(web.compile("x & y", "ribbon", "default", '{"form": "reduced", "slant": 30}'))
+    assert info["ribbon"]["steps"] and not info["flat"]["steps"]
+    r = json.loads(web.compile("x & y", "ribbon", '{"form": "reduced", "slant": 30}'))
     assert r["settings"] == {"form": "reduced", "slant": 30, "width": 100}
-    assert json.loads(web.compile("x", "flat", "default"))["settings"] == {}
+    assert [s["name"] for s in info["flat"]["settings"]] == ["form", "style", "junk", "page"]
+    assert json.loads(web.compile("x", "flat"))["settings"]["style"] == "default"
+    assert "must be one of" in json.loads(web.compile("x", "flat", '{"style": "x"}'))["error"]
 
 
 def test_command_line(tmp_path, capsys):

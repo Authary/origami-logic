@@ -191,13 +191,13 @@ def test_limits():
 def test_constants():
     assert model.compile("1").garden.rects == [] and len(model.compile("0").garden.rects) == 1
     for text in "01":
-        r = json.loads(web.compile(text, "walled-garden", "default"))
+        r = json.loads(web.compile(text, "walled-garden"))
         assert r["variables"] == [] and json.loads(web.fold("{}"))["output"] is (text == "1")
         assert json.loads(web.steps("{}", 24))["count"] >= 2
 
 
 def test_view_settings_change_without_compiling():
-    web.compile("x | y", "walled-garden", "default")
+    web.compile("x | y", "walled-garden")
     env = '{"x": true, "y": false}'
     first = json.loads(web.fold(env))["svg"]
     turned = json.loads(web.adjust(env, '{"turn": 90}'))["svg"]

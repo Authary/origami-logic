@@ -17,7 +17,7 @@ import build_web  # noqa: E402
 
 @pytest.mark.parametrize("model", MODELS)
 def test_compile_then_fold(model):
-    r = json.loads(web.compile("(a -> b) & c", model, "default"))
+    r = json.loads(web.compile("(a -> b) & c", model))
     assert r["variables"] == ["a", "b", "c"] and "<svg" in r["svg"]
     f = json.loads(web.fold('{"a": true, "b": false, "c": true}'))
     assert (f["output"], f["ok"]) == (False, True)
@@ -25,8 +25,8 @@ def test_compile_then_fold(model):
 
 
 def test_errors_are_messages():
-    assert "too early" in json.loads(web.compile("a &", "blossom", "default"))["error"]
-    assert "always 1" in json.loads(web.compile("a | ~a", "blossom", "default"))["error"]
+    assert "too early" in json.loads(web.compile("a &", "blossom"))["error"]
+    assert "always 1" in json.loads(web.compile("a | ~a", "blossom"))["error"]
     assert "'B'" in json.loads(web.context("nonsense"))["error"]
 
 

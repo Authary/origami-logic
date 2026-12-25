@@ -3,38 +3,47 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
-from .circuit import FoldResult, OrigamiCircuit
 from ...logic.formula import to_text
-from ..base import Capabilities, FoldingModel, Reading
+from ..base import SIMPLIFY, FoldingModel, Pattern, Setting
+from .circuit import FoldResult, OrigamiCircuit
+from .draw import PAGES, STYLES, Style, SvgRenderer, fit_to_page
 
 
 @dataclass
-class FlatPattern:
+class FlatPattern(Pattern):
     circuit: OrigamiCircuit
     _last: tuple | None = field(default=None, repr=False)
 
-    @property
-    def variables(self) -> list[str]:
-        return self.circuit.variables
-
     def fold(self, env) -> FoldResult:
         """The last folding is kept: reading it, drawing it and exporting it solve once."""
+        env = self.values(env)
         if self._last is None or self._last[0] != env:
-            self._last = (dict(env), self.circuit.fold(env))
+            self._last = (env, self.circuit.fold(env))
         return self._last[1]
+
+    @property
+    def style(self) -> Style:
+        s = self.settings
+        return replace(STYLES[s["style"]], hide_junk=s["junk"] == "hidden", page=PAGES.get(s["page"]))
 
 
 class FlatModel(FoldingModel):
     name = "flat"
     description = "flat folding (Hull & Zakharevich)"
-    capabilities = Capabilities(rigid_motion=False, crossings=True, fan_out=True,
-                                repeated_vars_tied=True, fold_angle="flat")
-    styles = True
+    settings = (
+        SIMPLIFY,
+        Setting("style", "Drawing style", default="default", choices=tuple(
+            (s.name, f"{s.name}: {s.description}") for s in STYLES.values())),
+        Setting("junk", "Junk wires", default="shown", choices=(
+            ("shown", "Shown"), ("hidden", "Hidden (prettier, but no longer foldable)"))),
+        Setting("page", "Printed page", default="none", choices=(
+            ("none", "Any size"), *((name, f"Fit on {name.capitalize()}") for name in PAGES))),
+    )
 
-    def compile(self, text: str, simplify: bool = True) -> FlatPattern:
-        return FlatPattern(OrigamiCircuit(text, simplify=simplify))
+    def build(self, p: Pattern) -> FlatPattern:
+        return FlatPattern(**vars(p), circuit=OrigamiCircuit(p.text, simplify=p.settings["form"] == "simplified"))
 
     def describe(self, p: FlatPattern) -> list[str]:
         c = p.circuit
@@ -44,14 +53,20 @@ class FlatModel(FoldingModel):
             lines.append(f"  output: {to_text(c.main)}")
         lines.append(f"pattern: {len(c.layout.inputs)} input wires, {len(c.layout.gadgets)} gadgets, "
                      f"{len(c.arrangement.vertices)} vertices, {len(c.arrangement.edges)} creases")
+        if p.style.page:
+            scene = c.scene()
+            style, k = fit_to_page(scene, p.style)
+            w, h, _ = (style.renderer or SvgRenderer)(style).page_fit(scene)
+            lines.append(f"page {p.settings['page'].upper()} {'landscape' if w > h else 'portrait'}: "
+                         f"1 unit = {k:.3g} mm, wires {k * 3 ** 0.5 / 2:.2g} mm apart")
         return lines
 
-    def read(self, p: FlatPattern, env) -> Reading:
+    def outcome(self, p: FlatPattern, env) -> tuple[bool, bool]:
         r = p.fold(env)
-        return Reading(r.output, r.expected, r.output_forced)
+        return r.output, r.output_forced
 
-    def to_svg(self, p: FlatPattern, env=None, style=None) -> str:
-        return p.circuit.svg(None if env is None else p.fold(env), env, style=style)
+    def to_svg(self, p: FlatPattern, env=None) -> str:
+        return p.circuit.svg(None if env is None else p.fold(env), env, style=p.style)
 
     def to_fold(self, p: FlatPattern, env=None) -> dict:
         if env is None:

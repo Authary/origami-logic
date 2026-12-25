@@ -10,10 +10,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from ...errors import LayoutError
-from ...logic.formula import Const, Expr, Not, Var, evaluate, parse, variables
+from ...errors import ConstantFormula, LayoutError
+from ...logic.formula import Const, Expr, Not, Var
 from ..javascript import Module, source_text
-from ..base import Capabilities, ConstantFormula, FoldingModel, Reading, Setting
+from ..base import FoldingModel, Pattern, Setting
 from ...output.svg import embed, frame, room_for_text, step_sheet, text, wrap
 
 HERE = Path(__file__).parent
@@ -50,11 +50,7 @@ def _literals(e: Expr):
 
 
 @dataclass
-class Pattern:
-    text: str
-    expr: Expr
-    variables: list[str]
-    settings: dict
+class BranchPattern(Pattern):
     source: str  # the formula, for branch.js
     tips: int
     paper: str
@@ -63,8 +59,6 @@ class Pattern:
 class BranchModel(FoldingModel):
     name = "branch"
     description = "Branch in leaf: stays open when true"
-    capabilities = Capabilities(rigid_motion=False, crossings=False, fan_out=False,
-                                repeated_vars_tied=False, fold_angle="flat")
     output_name = "the branch stays open"
     forced_text = "decided by the rules for closing it, not by the paper"
     check_text = "no flap covers the stem that carries it, at any step of the evaluation"
@@ -74,20 +68,18 @@ class BranchModel(FoldingModel):
     )
     scroll = True
 
-    def compile(self, text: str, simplify: bool = True, show="left") -> Pattern:
-        # `simplify` has no effect: the branch is always that of the formula with its negations
-        # pushed to the variables
-        expr = parse(text)
-        literals = _literals(expr)[0]
+    def build(self, p: Pattern) -> BranchPattern:
+        # there is only one branch: that of the formula with its negations pushed to the variables
+        literals = _literals(p.expr)[0]
         if isinstance(literals, bool):
             raise ConstantFormula(literals)
         if 2 * literals + 1 > MAX_TIPS:  # a literal has at least two leaves, and there is the foot
             raise LayoutError(f"this branch would need more than {MAX_TIPS} tips: try a shorter formula")
-        source = source_text(expr)
+        source = source_text(p.expr)
         r = _branch("compile", source)
-        return Pattern(text, expr, sorted(variables(expr)), {"show": show}, source, r["tips"], r["paper"])
+        return BranchPattern(p.text, p.expr, sorted(p.variables), p.settings, source, r["tips"], r["paper"])
 
-    def describe(self, p: Pattern) -> list[str]:
+    def describe(self, p: BranchPattern) -> list[str]:
         kinds = [f"{v}: {2 + i % 4}{' uneven' * (i // 4 % 2)}" for i, v in enumerate(p.variables)]
         return [f"{p.paper[0].lower()}{p.paper[1:].rstrip('.')}",
                 "a cluster of leaves is a variable, told by their number (" + ", ".join(kinds) + "); a kink in "
@@ -95,50 +87,38 @@ class BranchModel(FoldingModel):
                 "close the false leaves; then, towards the foot, every fork with a closed branch and every stem "
                 "with only closed shoots. The formula is true if the branch is still open"]
 
-    @staticmethod
-    def _env(p: Pattern, env) -> dict:
-        missing = set(p.variables) - set(env)
-        if missing:
-            raise ValueError(f"missing values for {sorted(missing)}")
-        return {v: bool(env[v]) for v in p.variables}
+    def outcome(self, p: BranchPattern, env):
+        return _branch("value", p.source, env)["value"], True
 
-    def read(self, p: Pattern, env) -> Reading:
-        env = self._env(p, env)
-        return Reading(_branch("value", p.source, env)["value"], bool(evaluate(p.expr, env)), True)
-
-    def verify(self, p: Pattern) -> list[str]:
+    def verify(self, p: BranchPattern) -> list[str]:
         out = super().verify(p)
         for env, _ in self.readings(p):
             if max(_branch("problems", p.source, env)) > 1e-9:
                 out.append(f"a flap covers its own stem for {env}")
         return out
 
-    def folding_notes(self, p: Pattern, env) -> list[str]:
-        r = _branch("value", p.source, self._env(p, env))
+    def folding_notes(self, p: BranchPattern, env) -> list[str]:
+        r = _branch("value", p.source, p.values(env))
         if r["value"]:
             return [f"{r['closed']} of the {r['parts']} parts closed, the branch still open: the formula is true"]
         return ["the whole branch closes into a single stick: the formula is false"]
 
-    def _title(self, p: Pattern, env=None) -> str:
-        values = " ".join(f"{v}={int(bool(env[v]))}" for v in p.variables) if env is not None else ""
-        return f"{p.text}: {values}" if values else p.text
-
-    def to_svg(self, p: Pattern, env=None) -> str:
+    def to_svg(self, p: BranchPattern, env=None) -> str:
         if env is None:
             return frame(_branch("pattern", p.source, {"width": 900}), p.text, "#fff")
-        return self._plant(p, self._env(p, env))
+        return self._plant(p, p.values(env))
 
-    def _plant(self, p: Pattern, env) -> str:
+    def _plant(self, p: BranchPattern, env) -> str:
         """Fully open if `env` is None."""
         plant = _branch("plant", p.source, env, p.settings["show"], {"width": 900, "height": 820})
-        return frame(room_for_text(plant), self._title(p, env), GROUND)
+        return frame(room_for_text(plant), p.title(env), GROUND)
 
     def figure(self, formula, assignment=None, state="open") -> str:
         p = self.compile(formula, show="left")
-        return self._plant(p, None if state == "open" else self._env(p, assignment))
+        return self._plant(p, None if state == "open" else p.values(assignment))
 
-    def to_steps(self, p: Pattern, env, limit=None):
-        env = self._env(p, env)
+    def to_steps(self, p: BranchPattern, env, limit=None):
+        env = p.values(env)
 
         def top(y):
             pattern, w, h = embed(_branch("pattern", p.source, {"width": 580}), 12, y)
@@ -156,6 +136,6 @@ class BranchModel(FoldingModel):
             ("Folding the branch", cells(_branch("making", p.source, size))),
             (f"Reading it for {values}", cells(_branch("reading", p.source, env, size)))], limit, INK, GROUND)
 
-    def to_fold(self, p: Pattern, env=None) -> dict:
-        env = None if env is None else self._env(p, env)
-        return {**_branch("fold", p.source, env, p.settings["show"]), "frame_title": self._title(p, env)}
+    def to_fold(self, p: BranchPattern, env=None) -> dict:
+        env = None if env is None else p.values(env)
+        return {**_branch("fold", p.source, env, p.settings["show"]), "frame_title": p.title(env)}

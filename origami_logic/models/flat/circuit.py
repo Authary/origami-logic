@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ...logic.formula import (Const, Expr, evaluate, factor_shared, leaf_names, parse, to_gate_tree,
-                      variables)
-from .layout import JunkMask, Layout, LayoutError, layout
-from .pattern import Arrangement, build_arrangement
+from ...errors import LayoutError
+from ...logic.formula import (Const, Expr, evaluate, factor_shared, leaf_names, parse,
+                              to_gate_tree, variables)
 from ...logic.simplify import gate_count, simplify as simplify_formula
 from .draw import Scene, SceneGadget, SceneSignal, Style, build_scene, to_fold, to_svg
+from .layout import JunkMask, layout
+from .pattern import Arrangement, build_arrangement
 from .solver import FoldProblem, Solution
 
 

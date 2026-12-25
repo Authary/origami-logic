@@ -8,7 +8,8 @@ import pytest
 
 from origami_logic.errors import LayoutError
 from origami_logic.logic.formula import assignments, evaluate, parse, variables
-from origami_logic.models import ConstantFormula, get_model
+from origami_logic.errors import ConstantFormula
+from origami_logic.models import get_model
 from origami_logic.models.loom.geometry import TILES
 from origami_logic.models.loom.layers import Layers
 from origami_logic.models.loom.logic import Weaving, compile_grid

@@ -31,7 +31,7 @@ def test_which_models_have_a_view():
 
 @pytest.mark.parametrize("name", WITH_SCENE)
 def test_scene(name):
-    web.compile(TEXT, name, "default")
+    web.compile(TEXT, name)
     s = json.loads(web.scene(json.dumps(ENV)))
     assert len(s["colours"]) == len(s["faces"])
     assert len(s["angles"]) == len(SCENE_STEPS) and {len(a) for a in s["angles"]} == {len(s["creases"])}

@@ -9,7 +9,8 @@ import pytest
 from origami_logic import help as help_texts
 from origami_logic import web
 from origami_logic.logic.formula import assignments
-from origami_logic.models import MODELS, ConstantFormula, get_model
+from origami_logic.errors import ConstantFormula
+from origami_logic.models import MODELS, get_model
 
 EXPLAINED = [m for m in MODELS if help_texts.tagline(m)]
 
@@ -57,7 +58,7 @@ def test_text_is_text():
 
 
 def test_a_picture_leaves_the_current_folding_alone():
-    web.compile("a & b", "ribbon", "default")
+    web.compile("a & b", "ribbon")
     before = web.fold('{"a": true, "b": true}')
     web.picture("ribbon", 0)
     assert web.fold('{"a": true, "b": true}') == before
@@ -72,8 +73,8 @@ def test_what_the_text_says_of_rigid_folding():
     centre = next(s.points[q].mean(0) for q, t in zip(s.panels, s.tags) if t and t[0] == "centre")
     for env, r in m.readings(p):
         st = m.state(p, env)
-        for text, end, _ in m._input_ends(p):
-            assert _outer_is_valley(s, st, end, centre) == (text == "1" or bool(env.get(text)))
+        for text, end, kind in m.named_ends(p):
+            assert kind == "output" or _outer_is_valley(s, st, end, centre) == (text == "1" or bool(env.get(text)))
         assert all(_outer_is_valley(s, st, e, centre) == r.output for e in m.output_ends(p))
     # the same sheet for "and" and "or", with other fixed pleats; "not" costs nothing
     (_, a), (_, o), (_, n) = (fresh("rigid-pleat", f) for f in ("x ∧ y", "x ∨ y", "¬(x ∧ y)"))

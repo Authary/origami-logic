@@ -12,9 +12,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ...errors import LayoutError
-from ...logic.formula import Expr, evaluate, parse, variables
 from ..javascript import Module, source_text
-from ..base import Capabilities, FoldingModel, Reading, Setting
+from ..base import FoldingModel, Pattern, Setting
 from ...output.svg import embed, frame, room_for_text, step_sheet, text, under, wrap
 
 HERE = Path(__file__).parent
@@ -26,11 +25,7 @@ _mosaic = Module(HERE / "mosaic.js", HERE / "bridge.js", "Mosaic")
 
 
 @dataclass
-class Pattern:
-    text: str
-    expr: Expr
-    variables: list[str]
-    settings: dict
+class MosaicPattern(Pattern):
     names: dict[str, str]  # as written on the drawings
     source: str  # the formula, for mosaic.js
     facts: dict
@@ -50,8 +45,6 @@ def _short_names(names: list[str]) -> dict[str, str]:
 class MosaicModel(FoldingModel):
     name = "mosaic"
     description = "Mosaic: the truth table as a picture"
-    capabilities = Capabilities(rigid_motion=True, crossings=False, fan_out=False,
-                                repeated_vars_tied=True, fold_angle="flat")
     output_name = "the square for these inputs is dark"
     forced_text = "read from the folded paper"
     settings = (
@@ -68,27 +61,26 @@ class MosaicModel(FoldingModel):
     )
     scroll = True
 
-    def compile(self, text: str, simplify: bool = True, order="plain") -> Pattern:
-        # `simplify` has no effect: the mosaic depends only on the meaning of the formula
-        expr = parse(text)
-        names = sorted(variables(expr))
+    def build(self, p: Pattern) -> MosaicPattern:
+        names = sorted(p.variables)
         if len(names) > MAX_VARS:
             raise LayoutError(f"this mosaic would need 2^{len(names)} squares, one for each assignment: "
                               f"the limit is {MAX_VARS} variables")
         short = _short_names(names)
-        source = source_text(expr, short)
-        return Pattern(text, expr, names, {"order": order}, short, source, _mosaic("compile", source, order))
+        source = source_text(p.expr, short)
+        facts = _mosaic("compile", source, p.settings["order"])
+        return MosaicPattern(p.text, p.expr, names, p.settings, short, source, facts)
 
     @staticmethod
-    def _legend(p: Pattern) -> str:
+    def _legend(p: MosaicPattern) -> str:
         return ", ".join(f"{s} = {v}" for v, s in p.names.items() if s != v.translate(SUBSCRIPT))
 
     @staticmethod
-    def _over(p: Pattern) -> str:
+    def _over(p: MosaicPattern) -> str:
         return ("before the first step, turn the strip over, top edge to bottom, so that the dark side is up"
                 if p.facts["start"] else "")
 
-    def describe(self, p: Pattern) -> list[str]:
+    def describe(self, p: MosaicPattern) -> list[str]:
         f = p.facts
         n = f["rows"] * f["cols"]
         out = [f"{f['paper'][0].lower()}{f['paper'][1:].rstrip('.')}",
@@ -101,45 +93,33 @@ class MosaicModel(FoldingModel):
             out.append(f"the crease pattern is seen from the white side; {self._over(p)}")
         return out
 
-    @staticmethod
-    def _env(p: Pattern, env) -> dict:
-        missing = set(p.variables) - set(env)
-        if missing:
-            raise ValueError(f"missing values for {sorted(missing)}")
-        return {v: bool(env[v]) for v in p.variables}
-
-    def read(self, p: Pattern, env) -> Reading:
-        env = self._env(p, env)
+    def outcome(self, p: MosaicPattern, env):
         seen = p.ask("value", {p.names[v]: b for v, b in env.items()})  # None: a square of two colours
-        return Reading(bool(seen), bool(evaluate(p.expr, env)), seen is not None)
+        return bool(seen), seen is not None
 
-    def folding_notes(self, p: Pattern, env) -> list[str]:
-        dark = self.read(p, env).output
+    def folding_notes(self, p: MosaicPattern, env) -> list[str]:
+        dark, _ = self.outcome(p, p.values(env))
         return [f"the framed square is {'dark: the formula is true' if dark else 'white: the formula is false'} "
                 "for these inputs. The paper is the same for all inputs"]
 
-    def _title(self, p: Pattern, env=None) -> str:
-        values = " ".join(f"{v}={int(b)}" for v, b in env.items()) if env else ""
-        return f"{p.text}: {values}" if values else p.text
-
-    def to_svg(self, p: Pattern, env=None) -> str:
+    def to_svg(self, p: MosaicPattern, env=None) -> str:
         if env is None:
             return frame(p.ask("pattern", {"width": 900}), p.text, PAGE)
-        return self._picture(p, self._env(p, env))
+        return self._picture(p, p.values(env))
 
-    def _picture(self, p: Pattern, env=None) -> str:
+    def _picture(self, p: MosaicPattern, env=None) -> str:
         """With `env`, its square is framed."""
         mark = {"mark": {p.names[v]: b for v, b in env.items()}} if env is not None else {}
         picture = p.ask("picture", {"width": 900, "height": 800, **mark})
         if self._legend(p):
             picture = under(picture, self._legend(p), INK)
-        return frame(room_for_text(picture), self._title(p, env), GROUND)
+        return frame(room_for_text(picture), p.title(env), GROUND)
 
     def figure(self, formula, assignment=None, state=None) -> str:
         return self._picture(self.compile(formula), assignment)
 
-    def to_steps(self, p: Pattern, env, limit=None):
-        self._env(p, env)
+    def to_steps(self, p: MosaicPattern, env, limit=None):
+        p.values(env)
 
         def top(y):
             pattern, _, h = embed(p.ask("pattern", {"width": 876}), 12, y)
@@ -159,5 +139,5 @@ class MosaicModel(FoldingModel):
         return step_sheet(p.text, [p.facts["paper"]], top, [("Folding the mosaic", steps)],
                           min(limit or MAX_STEPS, MAX_STEPS), INK, GROUND)
 
-    def to_fold(self, p: Pattern, env=None) -> dict:
+    def to_fold(self, p: MosaicPattern, env=None) -> dict:
         return {**p.ask("fold"), "frame_title": p.text}

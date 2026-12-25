@@ -105,7 +105,7 @@ def test_limits_and_constants():
     svg, count = model.to_steps(big, dict.fromkeys(big.variables, True))
     assert count > 400 and f"The first 400 of {count} steps." in svg
     for text in "01":
-        r = json.loads(web.compile(text, "mosaic", "default"))
+        r = json.loads(web.compile(text, "mosaic"))
         assert r["variables"] == [] and json.loads(web.fold("{}"))["output"] is (text == "1")
 
 
