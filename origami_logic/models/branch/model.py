@@ -68,6 +68,7 @@ class BranchModel(FoldingModel):
             ("left", "Evaluated: closed if false"), ("inputs", "Only the false leaves closed"))),
     )
     scroll = True
+    in_javascript = True
 
     def build(self, p: Pattern) -> BranchPattern:
         # there is only one branch: that of the formula with its negations pushed to the variables

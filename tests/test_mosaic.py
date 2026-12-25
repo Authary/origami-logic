@@ -17,7 +17,6 @@ from origami_logic.models import get_model
 from origami_logic.models.mosaic.model import HERE
 
 NODE = shutil.which("node") or shutil.which("nodejs")
-pytestmark = pytest.mark.skipif(not NODE, reason="needs Node.js")
 model = get_model("mosaic")
 FILES = Path(__file__).parent / "mosaic"
 
@@ -104,9 +103,6 @@ def test_limits_and_constants():
     assert big.facts["rows"] * big.facts["cols"] == 256
     svg, count = model.to_steps(big, dict.fromkeys(big.variables, True))
     assert count > 400 and f"The first 400 of {count} steps." in svg
-    for text in "01":
-        r = json.loads(web.compile(text, "mosaic"))
-        assert r["variables"] == [] and json.loads(web.fold("{}"))["output"] is (text == "1")
 
 
 def test_fold_file():

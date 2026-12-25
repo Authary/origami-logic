@@ -7,7 +7,7 @@ license = {text = "MIT"}
 dependencies = ["python-sat", "lark", "numpy"]
 
 [project.optional-dependencies]
-test = ["pytest"]
+test = ["pytest", "pytest-xdist"]
 pdf = ["cairosvg"]
 design = ["scipy"]  # tools/design_*.py: new gates and twists for the pleat models
 

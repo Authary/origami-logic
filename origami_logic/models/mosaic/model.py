@@ -61,6 +61,7 @@ class MosaicModel(FoldingModel):
         ("Frame", "((a <-> b) & (b <-> c)) | ((d <-> e) & (e <-> f))"),
     )
     scroll = True
+    in_javascript = True
 
     def build(self, p: Pattern) -> MosaicPattern:
         names = sorted(p.variables)

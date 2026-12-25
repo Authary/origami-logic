@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -e ".[test,pdf,design]"
-      - run: python -m pytest -q -rs
+      - run: python -m pytest -q -rs -n auto --dist worksteal
       - run: python tools/build_web.py
       - uses: actions/upload-pages-artifact@v5
         with:

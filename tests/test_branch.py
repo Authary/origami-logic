@@ -12,13 +12,11 @@ import pytest
 
 import origami_logic.models.javascript as javascript
 from origami_logic import web
-from origami_logic.errors import FormulaError, LayoutError
+from origami_logic.errors import ConstantFormula, FormulaError, LayoutError
 from origami_logic.logic.formula import assignments, evaluate, parse, variables
-from origami_logic.errors import ConstantFormula
 from origami_logic.models import get_model
 from origami_logic.models.branch.model import HERE, _literals
 
-pytestmark = pytest.mark.skipif(not (shutil.which("node") or shutil.which("nodejs")), reason="needs Node.js")
 model = get_model("branch")
 FILES = Path(__file__).parent / "branch"
 

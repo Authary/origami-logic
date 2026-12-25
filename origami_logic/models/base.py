@@ -95,6 +95,7 @@ class FoldingModel(ABC):
     settings: tuple[Setting, ...] = ()  # keyword arguments of compile
     examples: tuple[tuple[str, str], ...] = ()  # (name, formula) worth trying with this model
     scroll = False  # the drawings have a natural size: when the page is small, scroll them
+    in_javascript = False  # it needs Node.js outside the web page
 
     def compile(self, text: str, **settings) -> Pattern:
         """Formula -> pattern. Raises FormulaError, SettingError, ConstantFormula or LayoutError."""

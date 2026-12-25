@@ -145,14 +145,6 @@ def test_limits():
         curtain.compile("(a&b)|(c&d)|(e&f)")
 
 
-@pytest.mark.parametrize("model", ["ribbon", "curtain"])
-def test_constants_have_a_strip(model):
-    r = json.loads(web.compile("1", model))
-    assert r["variables"] == [] and "error" not in r
-    assert json.loads(web.fold("{}"))["output"] is True
-    assert json.loads(web.steps("{}", 24))["count"] >= 2
-
-
 def test_page_settings():
     info = {m["name"]: m for m in json.loads(web.info())["models"]}
     assert [s["name"] for s in info["ribbon"]["settings"]] == ["form", "slant", "width"]

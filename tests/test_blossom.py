@@ -8,9 +8,8 @@ from collections import Counter
 import numpy as np
 import pytest
 
-from origami_logic.errors import LayoutError
+from origami_logic.errors import ConstantFormula, LayoutError
 from origami_logic.logic.formula import assignments, parse
-from origami_logic.errors import ConstantFormula
 from origami_logic.models import get_model
 from origami_logic.models.blossom.tree import Literal, to_gate_tree
 from origami_logic.models.blossom.vertex import (GATES, INPUTS, closing_error, foldable_sets,
