@@ -39,7 +39,7 @@ Several models come from "handoffs": a guide, reference code and test vectors.
 - `rigid-pleat`, `loom`, `ribbon`, `curtain` and `walled-garden` were rewritten in Python, and compared with the reference.
 - `branch` and `mosaic` are used in JavaScript, unchanged, so that a new version can simply replace the old one.
 - `branch.js` lists its layers in the order of its drawing, but its mountains and valleys fold the paper into the mirror
-  image of that drawing. The FOLD file follows the creases. The drawings are left as the designer made them.
+  image of that drawing (confirmed by the designer). The FOLD file follows the creases. The drawings are left as the designer made them.
 
 ## Web page
 
