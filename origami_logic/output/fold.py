@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 
 MAX_ORDERED = 200  # faces beyond which the order of every two of them would make the file too large
@@ -62,6 +63,29 @@ class FoldedSheet:
 def flat_angles(marks) -> list[int]:
     """The angles of creases folded flat."""
     return [{"M": -180, "V": 180}.get(m, 0) for m in marks]
+
+
+def find_faces(points, edges) -> list[list[int]]:
+    """Faces traced from the planar graph, counterclockwise (the outer face left out)."""
+    near = {}
+    for a, b in edges:
+        near.setdefault(a, []).append(b)
+        near.setdefault(b, []).append(a)
+    for v, ends in near.items():
+        ends.sort(key=lambda w: math.atan2(points[w][1] - points[v][1], points[w][0] - points[v][0]))
+    place = {v: {w: k for k, w in enumerate(ends)} for v, ends in near.items()}
+    seen, faces = set(), []
+    for a, b in edges:
+        for e in ((a, b), (b, a)):
+            face = []
+            while e not in seen:
+                seen.add(e)
+                u, v = e
+                face.append(u)
+                e = (v, near[v][place[v][u] - 1])
+            if face and _area([points[v] for v in face]) > 0:
+                faces.append(face)
+    return faces
 
 
 def _area(points) -> float:

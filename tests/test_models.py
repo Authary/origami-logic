@@ -77,6 +77,10 @@ def test_folded_sheets(name):
     assert set(ends) == set(range(len(s.points)))  # no isolated point
     outline = Counter(v for edge, mark in zip(s.edges, s.marks) if mark == "B" for v in edge)
     assert outline and set(outline.values()) == {2}  # the edge of the paper is closed
+    # Origami Simulator computes neither faces nor angles, and shows nothing without them
+    assert len(s.points) - len(s.edges) + len(s.faces) == 1
+    assert len(f["edges_foldAngle"]) == len(s.edges) and any(f["edges_foldAngle"])
+    assert all((angle > 0) == (mark == "V") for angle, mark in zip(f["edges_foldAngle"], s.marks) if angle)
     if s.folded is None:
         return
     P, Q = np.array(s.points, float), np.array(s.folded, float)

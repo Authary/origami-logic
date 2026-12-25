@@ -20,7 +20,7 @@ from typing import Callable
 from xml.sax.saxutils import escape
 
 from ...output import colours
-from ...output.fold import FoldedSheet
+from ...output.fold import FoldedSheet, find_faces, flat_angles
 from .geometry import ConvexPaper
 from .pattern import MOUNTAIN, VALLEY, Arrangement, Port
 
@@ -492,8 +492,7 @@ def to_svg(scene: Scene, style: str | Style | None = None) -> str:
 
 
 def sheet(arr: Arrangement, paper: ConvexPaper, state: list[int] | None = None) -> FoldedSheet:
-    """The active creases, or all of them without `state`, and the paper boundary; faces are left for
-    the importing tool to compute."""
+    """The active creases, or all of them without `state`, and the paper boundary."""
     verts = [[z.real, z.imag] for z in arr.vertices]
     edges, marks = [], []
     for e, (u, v, kinds, optional) in enumerate(arr.edges):
@@ -515,7 +514,8 @@ def sheet(arr: Arrangement, paper: ConvexPaper, state: list[int] | None = None) 
         for p, q in zip(on, on[1:]):
             edges.append([ends[p], ends[q]])
             marks.append("B")
-    return FoldedSheet(*_join(verts, edges, marks))
+    verts, edges, marks = _join(verts, edges, marks)
+    return FoldedSheet(verts, edges, marks, find_faces(verts, edges), None if state is None else flat_angles(marks))
 
 
 def _join(verts, edges, marks):

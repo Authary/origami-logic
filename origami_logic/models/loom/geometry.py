@@ -18,6 +18,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from ...output.fold import find_faces
+
 S = 15.0           # side of a tile
 A = 1.3            # half the jog of a tie
 SQRT2 = math.sqrt(2)
@@ -168,35 +170,9 @@ def weave(rows: list[str]) -> Sheet:
     edges = [(a, b, "U") for a, b in E] + [(a, b, "B") for a, b in zip(rim, rim[1:] + rim[:1])]
     V = np.array(V)
     _check_planar(V, edges)
-    faces = _faces(V, edges)
+    faces = find_faces(V, [(a, b) for a, b, _ in edges])
     assert len(V) - len(edges) + len(faces) == 1, "the sheet is not one disc"
     return Sheet(V, edges, faces, list(rows), ports, knots, strips, (W, H), c[0])
-
-
-def _faces(V, edges):
-    """Faces traced from the planar graph, counterclockwise (the outer face left out)."""
-    nb = {}
-    for a, b, _ in edges:
-        nb.setdefault(a, []).append(b)
-        nb.setdefault(b, []).append(a)
-    for v in nb:
-        nb[v].sort(key=lambda w: math.atan2(V[w][1] - V[v][1], V[w][0] - V[v][0]))
-    pos = {v: {w: k for k, w in enumerate(ws)} for v, ws in nb.items()}
-    seen, faces = set(), []
-    for a, b, _ in edges:
-        for h in ((a, b), (b, a)):
-            if h in seen:
-                continue
-            f, e = [], h
-            while e not in seen:
-                seen.add(e)
-                f.append(e[0])
-                u, v = e
-                e = (v, nb[v][(pos[v][u] - 1) % len(nb[v])])
-            q = V[f]
-            if (q[:, 0] @ np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) @ q[:, 1]) > 0:
-                faces.append(f)
-    return faces
 
 
 def _segment_distance(p, q, r, s):
