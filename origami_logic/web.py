@@ -38,7 +38,7 @@ def _folding(f):
 
 def _describe(m: FoldingModel) -> dict:
     return {"name": m.name, "description": m.description, "tagline": help_texts.tagline(m.name),
-            "examples": m.examples, "settings": [asdict(s) for s in m.settings], "scroll": m.scroll,
+            "examples": m.examples, "settings": [asdict(s) for s in m.settings], "scroll": m.scroll, "general": m.general,
             "scene": type(m).scene is not FoldingModel.scene,
             "steps": type(m).to_steps is not FoldingModel.to_steps,
             "paper": type(m).to_paper is not FoldingModel.to_paper}

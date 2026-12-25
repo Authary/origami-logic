@@ -37,7 +37,8 @@ function draw() {
   if (chosen && (chosen.left < frame.left || chosen.right > frame.right))
     $("drawing").scrollLeft += (chosen.left + chosen.right - frame.left - frame.right) / 2;
   $("in3d").textContent = open ? "Show the drawing" : "Show in 3D";
-  $("flat").textContent = shows === "pattern" ? (model().paper ? "Show the creases for these inputs" : "Show the folded state")
+  $("flat").textContent = otherCreases() === "folded"
+    ? model().paper ? "Show the creases for these inputs" : "Show the folded state"
     : model().paper ? "Show the creases for all inputs" : "Show the crease pattern";
   $("creases").setAttribute("aria-pressed", shows !== "paper"); $("paper").setAttribute("aria-pressed", shows === "paper");
   $("steps").textContent = shows === "steps" ? "Show the folded state" : "Show the folding steps";
@@ -49,6 +50,9 @@ function draw() {
     el("li", { textContent: t })));
 }
 
+/** The creases shown first: "pattern", for all inputs, or "folded", for the current ones; and those the button leads to. */
+const creases = () => model().general ? "pattern" : "folded";
+const otherCreases = () => (shows === "pattern" || shows === "folded" ? shows : creases()) === "pattern" ? "folded" : "pattern";
 const model = () => models[$("model").value] ?? {};
 const shown = () => !folded || shows === "pattern" ? pattern : shows === "steps" && steps ? steps : shows === "paper" && paper ? paper : folded;
 
@@ -138,7 +142,7 @@ async function compile() {
   const me = ++latest;
   say("Folding… (large formulas can take a minute)"); $("drawing").classList.add("busy");
   $("steps").hidden = !model().steps; $("all").hidden = true;
-  if (shows === "steps" && !model().steps || shows === "paper" && !model().paper) shows = "folded";
+  if (shows === "steps" && !model().steps || shows === "paper" && !model().paper) shows = creases();
   $("views").hidden = !model().paper;
   whole = false;
   for (const b of ["flat", "steps", "svg", "pdf", "fold", "simulate", "in3d", "creases", "paper"]) $(b).disabled = true;
@@ -157,7 +161,7 @@ async function compile() {
   $("inputs").replaceChildren(...r.variables.map(v => {
     const b = el("button", { textContent: names[v] ?? v });
     b.setAttribute("aria-pressed", env[v]);
-    b.onclick = () => { env[v] = !env[v]; b.setAttribute("aria-pressed", env[v]); if (shows === "pattern") shows = "folded"; refold(); };
+    b.onclick = () => { env[v] = !env[v]; b.setAttribute("aria-pressed", env[v]); if (shows === "pattern") shows = creases(); refold(); };
     return b;
   }));
   refold();
@@ -184,11 +188,11 @@ function save(text, type, name) {
 
 $("go").onclick = () => { names = {}; forgetAutomatic(); compile(); };
 $("formula").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("go").click(); } };
-$("model").onchange = () => { buildSettings(); compile(); help(model()); };
+$("model").onchange = () => { if (shows === "pattern" || shows === "folded") shows = creases(); buildSettings(); compile(); help(model()); };
 prepareHelp(model, fail);
 onFailure(why => fail("The program could not start: " + why));
-$("flat").onclick = () => show(shows === "pattern" ? "folded" : "pattern");
-$("creases").onclick = () => show("folded");
+$("flat").onclick = () => show(otherCreases());
+$("creases").onclick = () => show(creases());
 $("paper").onclick = () => show("paper");
 $("steps").onclick = () => show(shows === "steps" ? "folded" : "steps");
 $("all").onclick = () => { whole = true; steps = null; show("steps"); };
@@ -231,6 +235,7 @@ else {
   models = Object.fromEntries(info.models.map(m => [m.name, m]));
   $("model").append(...info.models.map(m => new Option(m.description, m.name)));
   $("model").value = "flat";
+  shows = creases();
   buildSettings();
   help(model());
   env = { a: true, b: true, c: true };

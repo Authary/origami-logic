@@ -34,6 +34,7 @@ class FlatPattern(Pattern):
 class FlatModel(FoldingModel):
     name = "flat"
     description = "flat folding (Hull & Zakharevich)"
+    general = True
     settings = (
         SIMPLIFY,
         Setting("style", "Drawing style", default="default", choices=tuple(
