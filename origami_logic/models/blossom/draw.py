@@ -8,6 +8,8 @@ from xml.sax.saxutils import escape
 
 import numpy as np
 
+from ...output.colours import MOUNTAIN, VALLEY
+from ...output.svg import SERIF, document
 from .layout import COPIES
 from .sheet import BlossomPattern, Panel, turn
 from .tree import Literal
@@ -17,7 +19,6 @@ COLOURS = {  # (output folded, output flat)
     "AND": ((38, 84, 124), (186, 201, 211)), "OR": ((205, 83, 52), (233, 203, 187)),
     "CENTRE": ((176, 122, 24), (236, 224, 196)), "BAND": ((222, 170, 62), (252, 247, 236))}
 SHADOW = (0.16, -0.28, 0.0)  # per unit of height
-MOUNTAIN, VALLEY = "#c8102e", "#0b4fd6"
 LIGHT = np.array([-0.3, 0.75, 0.6]) / np.linalg.norm([-0.3, 0.75, 0.6])
 
 
@@ -64,14 +65,11 @@ def svg(p: BlossomPattern, env=None, width=1000.0) -> str:
         x, y = xy(e[0]).split(",")
         text.append(f'<text x="{x}" y="{float(y) + .35 * size:.2f}" font-size="{size:.3f}" '
                     f'fill="{INK}">{escape(label)}</text>')
-    n = f"{width:.0f}"
-    return "\n".join([
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{n}" height="{n}" viewBox="0 0 {n} {n}">',
-        f"<title>{escape(p.text)}</title>", f'<rect width="{n}" height="{n}" fill="{TABLE}"/>',
+    return document(width, width, [
         f'<g opacity="{1 if env is None else 0.2}">', *under, "</g>",
         '<g stroke-linejoin="round">', *over, *lines, "</g>",
-        '<g font-family="Georgia, serif" font-style="italic" text-anchor="middle">', *text,
-        "</g>", "</svg>"])
+        '<g font-style="italic" text-anchor="middle">', *text,
+        "</g>"], p.title(env), TABLE, SERIF)
 
 
 def _size(p: BlossomPattern, q: Panel) -> float:

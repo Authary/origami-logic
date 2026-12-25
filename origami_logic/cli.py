@@ -8,8 +8,8 @@ import json
 import sys
 import textwrap
 
-from .logic import contexts
 from .errors import EXPECTED, ConstantFormula, SettingError
+from .logic import contexts
 from .models import MODELS, get_model
 from .output.pdf import svg_to_pdf
 

@@ -12,10 +12,10 @@ import numpy as np
 
 from ...errors import LayoutError
 from ...logic.formula import evaluate
+from ...output.fold import FoldedSheet, flat_angles
 from .strip import MAX_STROKES, Strip
 
 EPS = 1e-7
-MAX_ORDERED = 200  # faces of a ribbon beyond which the FOLD file leaves out the layer order
 
 
 @dataclass
@@ -80,7 +80,7 @@ class Ribbon:
             out.append("wrong value")
         return out
 
-    def to_fold(self) -> dict:
+    def sheet(self) -> FoldedSheet:
         s, h, tan = self.strip, self.h, self.tan
         at = [0.0, *(c.pos for c in s.creases), s.length]
         paper, folded, owner, k = [], [], [], 0
@@ -93,17 +93,14 @@ class Ribbon:
             folded += [(x, h - p * tan), (x, -h - p * tan)]
             k += 0 < i < len(at) - 1 and self.marks[i - 1] != "F"
         faces = [[2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1] for i in range(len(at) - 1)]
-        orders = [] if len(faces) > MAX_ORDERED else [
-            [i, j, -1 if self.flaps[owner[j]].front else 1]
-            for i in range(len(faces)) for j in range(i) if owner[i] != owner[j]]
-        return _fold_file(paper, folded, self.marks, faces, orders)
+        return _sheet(paper, folded, self.marks, faces, layers=owner)
 
 
 def _fold_text(label):
     return "Fold • (always)." if label == "•" else f"Fold {label}."
 
 
-def _fold_file(paper, folded, marks, faces, orders) -> dict:
+def _sheet(paper, folded, marks, faces, **order) -> FoldedSheet:
     n = len(faces) + 1
     edges, kinds = [], []
     for i, mark in enumerate(["B", *marks, "B"]):
@@ -113,15 +110,8 @@ def _fold_file(paper, folded, marks, faces, orders) -> dict:
             edges += [[2 * i - 2, 2 * i], [2 * i - 1, 2 * i + 1]]
             kinds += ["B", "B"]
     assert len(paper) == len(folded) == 2 * n
-    return {"file_spec": 1.1, "file_creator": "origami_logic tanzaku",
-            "frame_classes": ["creasePattern"], "frame_attributes": ["2D"],
-            "vertices_coords": [list(p) for p in paper], "edges_vertices": edges,
-            "edges_assignment": kinds,
-            "edges_foldAngle": [{"M": -180, "V": 180, "F": 0}.get(k) for k in kinds],
-            "faces_vertices": faces,
-            "file_frames": [{"frame_classes": ["foldedForm"], "frame_parent": 0,
-                             "frame_inherit": True, "vertices_coords": [list(p) for p in folded],
-                             "faceOrders": orders}]}
+    return FoldedSheet([list(p) for p in paper], edges, kinds, faces, flat_angles(kinds),
+                       [list(p) for p in folded], **order)
 
 
 @dataclass
@@ -275,7 +265,7 @@ class Curtain:
                 out.append(f"the strip misses the landing point for {c.name}")
         return out
 
-    def to_fold(self) -> dict:
+    def sheet(self) -> FoldedSheet:
         h = self.strip.width / 2
         paper, folded, owner, k = [], [], [], 0
         for i, c in enumerate(self.lines):
@@ -293,4 +283,4 @@ class Curtain:
         for i in range(1, len(faces)):
             near = (own[:i] != own[i]) & (np.minimum(hi[:i], hi[i]) - np.maximum(lo[:i], lo[i]) > EPS).all(axis=1)
             orders += [[i, j, -1 if self.segments[owner[j]].front else 1] for j in np.flatnonzero(near).tolist()]
-        return _fold_file(paper, folded, [c.mark for c in self.creases], faces, orders)
+        return _sheet(paper, folded, [c.mark for c in self.creases], faces, orders=orders)

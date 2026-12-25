@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from ...logic.formula import Const, assignments, evaluate
+from ...output.fold import FoldedSheet
 from ..base import SCENE_STEPS, FoldingModel, Pattern
 from . import geometry as geo
 from .gates import crease
@@ -266,24 +267,20 @@ class PleatModel(FoldingModel):
                 "labels": [[t, list(map(int, e.t)), list(map(int, e.v))]
                            for t, e, kind in self.named_ends(p) if kind == "input"], "turn": 0}
 
-    def to_fold(self, p: PleatPattern, env=None, sharpest=None) -> dict:
+    def sheet(self, p: PleatPattern, env=None, sharpest=None) -> FoldedSheet:
         """By default, folded as far as EXPORT_ANGLE, or less if the panels would collide."""
         s = p.sheet
         border = {crease(a, b) for (a, b) in p.twin if (b, a) not in p.twin}
         edges = sorted(border | set(s.creases))
-        fold = {"file_spec": 1.1, "file_creator": "origami_logic rigid-pleat", "file_title": p.text,
-                "frame_classes": ["creasePattern"], "vertices_coords": s.points.tolist(),
-                "edges_vertices": [list(e) for e in edges], "faces_vertices": s.panels,
-                "edges_assignment": ["B" if e in border else "U" for e in edges]}
+        out = FoldedSheet(s.points.tolist(), [list(e) for e in edges],
+                          ["B" if e in border else "U" for e in edges], s.panels)
         if env is not None:
             st = self.state(p, env)
             if sharpest is None:
                 sharpest = self.safe_angle(p, st)
             k = math.tan(math.radians(sharpest) / 2)
-            fold["edges_assignment"] = ["B" if e in border else "V" if st.values[e] > 0 else "M" for e in edges]
-            fold["edges_foldAngle"] = [0.0 if e in border else math.degrees(2 * math.atan(st.values[e] * k))
-                                       for e in edges]
-            fold["file_frames"] = [{"frame_title": " ".join(f"{a}={int(b)}" for a, b in env.items()),
-                                    "frame_classes": ["foldedForm"], "frame_parent": 0, "frame_inherit": True,
-                                    "vertices_coords": self.pose(p, st, sharpest)[0].tolist()}]
-        return fold
+            out.marks = ["B" if e in border else "V" if st.values[e] > 0 else "M" for e in edges]
+            out.angles = [0.0 if e in border else math.degrees(2 * math.atan(st.values[e] * k)) for e in edges]
+            out.folded = self.pose(p, st, sharpest)[0].tolist()
+            out.inputs = p.values(env)
+        return out

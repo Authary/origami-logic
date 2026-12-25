@@ -9,6 +9,8 @@ import numpy as np
 
 from ...errors import ConstantFormula
 from ...logic.formula import Const
+from ...output.colours import MOUNTAIN, VALLEY
+from ...output.svg import document
 from ..base import SIMPLIFY, Pattern, versions
 from .folding import PleatModel, PleatPattern
 from .layout import build
@@ -60,16 +62,15 @@ class RigidPleatModel(PleatModel):
         w, h = (hi - lo) * scale
         xy = lambda q: f"{(q[0] - lo[0]) * scale:.3f},{(hi[1] - q[1]) * scale:.3f}"
         st = self.state(p, env) if env is not None else None
-        out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w:.1f}" height="{h:.1f}" viewBox="0 0 {w:.1f} {h:.1f}">',
-               f'<polygon points="{" ".join(xy(s.points[v]) for v in s.outline)}" fill="#f4f4f0" stroke="#111"/>']
+        out = [f'<polygon points="{" ".join(xy(s.points[v]) for v in s.outline)}" fill="#f4f4f0" stroke="#111"/>']
         if coloured:
             out += [f'<polygon points="{" ".join(xy(s.points[v]) for v in q)}" fill="rgb{c}"/>'
                     for q, c in zip(s.panels, self.panel_colours(p, st))]
         for a, b in s.creases:
-            colour = "#111" if st is None else "#0b4fd6" if st.values[a, b] > 0 else "#c8102e"
+            colour = "#111" if st is None else VALLEY if st.values[a, b] > 0 else MOUNTAIN
             out.append(f'<path d="M{xy(s.points[a])}L{xy(s.points[b])}" stroke="{colour}" fill="none"/>')
         for text, q in self.labels(p):
             x, y = xy(q).split(",")
             out.append(f'<text x="{x}" y="{y}" font-family="sans-serif" font-size="{scale:.0f}" '
                        f'text-anchor="middle" dominant-baseline="central">{text}</text>')
-        return "\n".join(out + ["</svg>"])
+        return document(w, h, out, p.title(env))

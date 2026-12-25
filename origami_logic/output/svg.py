@@ -1,10 +1,11 @@
-"""Small pieces of SVG shared by the models that draw step-by-step sheets."""
+"""Small pieces of SVG shared by the models."""
 
 from __future__ import annotations
 
 import re
 from xml.sax.saxutils import escape, unescape
 
+SERIF = "Georgia, serif"  # of the models drawn as pictures
 FONT = "'Zen Kaku Gothic New','Hiragino Sans',Arial,sans-serif"
 
 
@@ -19,10 +20,11 @@ def text(x, y, size, content, fill, anchor="start", weight=400, opacity=1.0) -> 
             f'text-anchor="{anchor}" fill="{fill}"{fade}>{escape(content)}</text>')
 
 
-def document(w, h, body, title, ground) -> str:
+def document(w, h, body, title, ground=None, font=FONT) -> str:
+    paint = f'<rect width="{num(w)}" height="{num(h)}" fill="{ground}"/>\n' if ground else ""
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {num(w)} {num(h)}" width="{num(w)}" '
-            f'height="{num(h)}" font-family="{FONT}">\n<title>{escape(title)}</title>\n'
-            f'<rect width="{num(w)}" height="{num(h)}" fill="{ground}"/>\n' + "\n".join(body) + "\n</svg>")
+            f'height="{num(h)}" font-family="{font}">\n<title>{escape(title)}</title>\n'
+            + paint + "\n".join(body) + "\n</svg>")
 
 
 def wrap(content, width, most=3) -> list[str]:

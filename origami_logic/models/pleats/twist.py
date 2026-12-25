@@ -16,6 +16,7 @@ import numpy as np
 
 from ...errors import ConstantFormula, LayoutError
 from ...logic.formula import Const
+from ...output.svg import SERIF, document
 from ..base import SIMPLIFY, Pattern, versions
 from .folding import PleatModel, PleatPattern
 from .gates import GateSheet, crease
@@ -183,10 +184,7 @@ class TwistModel(PleatModel):
             x, y = xy(q).split(",")
             size = k * min(1.1, 4 / len(text))
             labels.append(f'<text x="{x}" y="{float(y) + .35 * size:.2f}" font-size="{size:.2f}">{escape(text)}</text>')
-        n = f"{width:.0f}"
-        return "\n".join([
-            f'<svg xmlns="http://www.w3.org/2000/svg" width="{n}" height="{n}" viewBox="0 0 {n} {n}">',
-            f"<title>{escape(p.text)}</title>", f'<rect width="{n}" height="{n}" fill="{TABLE}"/>',
+        return document(width, width, [
             f'<g stroke-width="{.02 * k:.3f}" stroke-linejoin="round">', *body, "</g>",
-            f'<g fill="{INK}" font-family="Georgia, serif" font-style="italic" text-anchor="middle">',
-            *labels, "</g>", "</svg>"])
+            f'<g fill="{INK}" font-style="italic" text-anchor="middle">',
+            *labels, "</g>"], p.title(env), TABLE, SERIF)

@@ -11,6 +11,7 @@ import numpy as np
 
 from ...errors import ConstantFormula, LayoutError
 from ...logic.formula import Const, assignments
+from ...output.fold import FoldedSheet
 from ..base import SCENE_STEPS, SIMPLIFY, FoldingModel, Pattern, versions
 from . import draw
 from .layout import COPIES, Spot, gates, spots
@@ -91,7 +92,7 @@ class BlossomModel(FoldingModel):
     def to_svg(self, p: BlossomPattern, env=None) -> str:
         return draw.svg(p, env)
 
-    def to_fold(self, p: BlossomPattern, env=None) -> dict:
+    def sheet(self, p: BlossomPattern, env=None) -> FoldedSheet:
         t = None if env is None else p.folds(env)
         index: dict = {}
         V, P, F, edges = [], [], [], {}
@@ -127,23 +128,17 @@ class BlossomModel(FoldingModel):
                 kinds[e] = "M" if d > 0 else "V"
                 angles[e] = -math.degrees(angle) * d
         keys = sorted(kinds)
-        fold = {"file_spec": 1.1, "file_creator": "origami_logic blossom", "file_title": p.text,
-                "frame_classes": ["creasePattern"], "vertices_coords": V,
-                "edges_vertices": [list(e) for e in keys], "edges_assignment": [kinds[e] for e in keys],
-                "faces_vertices": F}
+        out = FoldedSheet(V, [list(e) for e in keys], [kinds[e] for e in keys], F)
         if env is not None:
-            fold["edges_foldAngle"] = [angles[e] for e in keys]
-            fold["file_frames"] = [{"frame_classes": ["foldedForm"], "frame_parent": 0,
-                                    "frame_inherit": True, "vertices_coords": P,
-                                    "frame_title": " ".join(f"{a}={int(b)}" for a, b in env.items())}]
-        return fold
+            out.angles, out.folded, out.inputs = [angles[e] for e in keys], P, p.values(env)
+        return out
 
     def scene(self, p: BlossomPattern, env) -> dict:
         t = p.folds(env)
-        steps = [self.to_fold(replace(p, strength=[x * k for x in p.strength]), env) for k in SCENE_STEPS]
+        steps = [self.sheet(replace(p, strength=[x * k for x in p.strength]), env) for k in SCENE_STEPS]
         f = steps[-1]
-        creases = [i for i, kind in enumerate(f["edges_assignment"]) if kind in "MV"]
-        V = np.array(f["vertices_coords"])
+        creases = [i for i, kind in enumerate(f.marks) if kind in "MV"]
+        V = np.array(f.points)
 
         def index(z):
             return int(np.argmin(np.abs(V @ (1, 1j) - z)))
@@ -159,9 +154,9 @@ class BlossomModel(FoldingModel):
                 if isinstance(s.node, Literal):
                     parent = 0j if s.parent < 0 else p.spots[s.parent].at
                     labels.append([str(s.node), [index(s.at * w)], [index(parent * w)]])
-        return {"points": V.round(6).tolist(), "faces": f["faces_vertices"], "colours": colours,
-                "creases": [f["edges_vertices"][i] for i in creases],
-                "angles": [[round(g["edges_foldAngle"][i], 4) for i in creases] for g in steps],
+        return {"points": V.round(6).tolist(), "faces": f.faces, "colours": colours,
+                "creases": [f.edges[i] for i in creases],
+                "angles": [[round(g.angles[i], 4) for i in creases] for g in steps],
                 "labels": labels, "turn": 90}
 
 

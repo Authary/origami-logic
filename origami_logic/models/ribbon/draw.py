@@ -6,11 +6,11 @@ import math
 
 import numpy as np
 
+from ...output.colours import MOUNTAIN, VALLEY
 from ...output.svg import document as _svg, num as _n, text, wrap as _wrap
 from .geometry import Curtain, Ribbon
 
 FRONT, BACK, EDGE, INK, FAINT = "#2437c9", "#ffffff", "#10174f", "#15183a", "#8a90b8"
-MOUNTAIN, VALLEY = "#d22b1f", "#2437c9"
 GROUND = "#ffd23e"  # white paper needs a coloured ground to be seen
 MAX_STEPS = 400  # on one sheet: beyond, it is too heavy for a browser
 CREASES = {"U": f'stroke="{INK}" stroke-width="1.3"', "F": f'stroke="{FAINT}" stroke-width=".8"',

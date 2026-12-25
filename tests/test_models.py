@@ -3,6 +3,7 @@
 import hashlib
 import json
 
+import numpy as np
 import pytest
 
 from origami_logic.cli import main
@@ -52,6 +53,55 @@ def test_model_contract(name):
         model.compile("a & (b")
     with pytest.raises(ValueError, match="missing"):
         model.read(p, {"a": True})
+
+
+def _area(p):
+    x, y = np.asarray(p, float)[:, :2].T
+    return float(x @ np.roll(y, -1) - y @ np.roll(x, -1)) / 2
+
+
+@pytest.mark.parametrize("name", MODELS)
+def test_folded_sheets(name):
+    """The same fields in the FOLD files of all models, and foldings that agree with the creases."""
+    model = get_model(name)
+    p = model.compile("(a -> b) & ~c")
+    env = {"a": True, "b": True, "c": False}
+    bare = model.to_fold(p)
+    assert bare["file_title"] == p.text and "frame_title" not in bare
+    s, f = model.sheet(p, env), model.to_fold(p, env)
+    assert f["file_creator"] == f"origami_logic {name}" and f["file_title"] == p.text
+    assert f.get("frame_title", "a=1 b=1 c=0") == "a=1 b=1 c=0"
+    assert len(s.edges) == len(s.marks) and set(s.marks) <= set("MVFUB")
+    if s.folded is None:
+        return
+    P, Q = np.array(s.points, float), np.array(s.folded, float)
+    a, b = np.array(s.edges).T
+    assert np.abs(np.linalg.norm(P[a] - P[b], axis=1) - np.linalg.norm(Q[a] - Q[b], axis=1)).max() < 1e-3
+    assert min(_area(P[v]) for v in s.faces) > -1e-9  # counterclockwise
+    if s.layers is None and s.orders is None:
+        return
+    # a valley brings together the sides seen in the pattern: the upper face looks down on the lower one
+    beside = {}
+    for n, face in enumerate(s.faces):
+        for u, v in zip(face, face[1:] + face[:1]):
+            beside.setdefault(frozenset((u, v)), []).append(n)
+    up = [_area(Q[v]) > 0 for v in s.faces]
+    above = {(i, j): (side > 0) == up[j] for i, j, side in s.orders or ()}
+    checked = 0
+    for edge, mark in zip(s.edges, s.marks):
+        faces = beside.get(frozenset(edge), ())
+        if mark not in "MV" or len(faces) != 2:
+            continue
+        i, j = faces
+        if s.layers is not None:
+            over = s.layers[i] > s.layers[j]
+        elif (i, j) in above:
+            over = above[i, j]
+        else:
+            over = not above[j, i]
+        assert (mark == "V") == (over == up[j]), edge
+        checked += 1
+    assert checked
 
 
 def test_rigid_export_stops_before_collisions():

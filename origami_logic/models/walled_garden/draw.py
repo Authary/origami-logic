@@ -5,13 +5,13 @@ from __future__ import annotations
 import math
 from bisect import bisect_left
 
+from ...output.colours import MOUNTAIN, VALLEY
 from ...output.svg import document, num as _n, step_sheet, text, wrap
 from .fold import creases, facets, standing
 from .plan import Garden
 
 SHEET, LIT, SHADED, EDGE, SEAM, SHADOW = "#fbfaf5", "#e9e7de", "#b9bfc2", "#6f7a78", "#dcdad0", "#c2cbd0"
 INK, PRESS, PRESS_DARK, BED = "#16302a", "#ff7f50", "#7a2408", "#2f7d55"
-MOUNTAIN, VALLEY = "#d22b1f", "#1f58c7"
 GROUND = "#2f6b4f"
 STYLE = {"M": f'stroke="{MOUNTAIN}"', "V": f'stroke="{VALLEY}" stroke-dasharray="5 2.5"'}
 

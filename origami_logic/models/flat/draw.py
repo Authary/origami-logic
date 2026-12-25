@@ -15,11 +15,12 @@ Drawing is split in three layers, so that new looks need no change to the rest:
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field, replace
 from typing import Callable
 from xml.sax.saxutils import escape
 
+from ...output import colours
+from ...output.fold import FoldedSheet
 from .geometry import ConvexPaper
 from .pattern import MOUNTAIN, VALLEY, Arrangement, Port
 
@@ -184,8 +185,8 @@ DEFAULT = Style(
         OPTIONAL_VALLEY: LineStyle("#5c8fd6", 0.025, _VALLEY_DASH),
         OPTIONAL_MOUNTAIN: LineStyle("#5c8fd6", 0.025),
         OPTIONAL_EITHER: LineStyle("#7b1fa2", 0.025),
-        FOLDED_MOUNTAIN: LineStyle("#c62828", 0.06),
-        FOLDED_VALLEY: LineStyle("#1565c0", 0.06, _VALLEY_DASH),
+        FOLDED_MOUNTAIN: LineStyle(colours.MOUNTAIN, 0.06),
+        FOLDED_VALLEY: LineStyle(colours.VALLEY, 0.06, _VALLEY_DASH),
     })
 
 MONO = replace(
@@ -490,15 +491,16 @@ def to_svg(scene: Scene, style: str | Style | None = None) -> str:
     return (st.renderer or SvgRenderer)(st).render(scene)
 
 
-def to_fold(arr: Arrangement, paper: ConvexPaper, state: list[int]) -> str:
-    """FOLD file (https://github.com/edemaine/fold) with the active creases and the
-    paper boundary; faces are left for the importing tool to compute."""
+def sheet(arr: Arrangement, paper: ConvexPaper, state: list[int] | None = None) -> FoldedSheet:
+    """The active creases, or all of them without `state`, and the paper boundary; faces are left for
+    the importing tool to compute."""
     verts = [[z.real, z.imag] for z in arr.vertices]
-    edges, assign = [], []
-    for e, (u, v, _, _) in enumerate(arr.edges):
-        if state[e]:
+    edges, marks = [], []
+    for e, (u, v, kinds, optional) in enumerate(arr.edges):
+        if state is None or state[e]:
             edges.append([u, v])
-            assign.append("M" if state[e] == MOUNTAIN else "V")
+            kind = kinds[0] if state is None else state[e]
+            marks.append("U" if state is None and optional else "M" if kind == MOUNTAIN else "V")
     # boundary: paper corners, plus boundary vertices, sorted along the outline
     n = len(paper.corners)
     index = {z: i for i, z in enumerate(arr.vertices)}
@@ -513,13 +515,8 @@ def to_fold(arr: Arrangement, paper: ConvexPaper, state: list[int]) -> str:
         on = sorted(set(on), key=lambda z: abs(z - a))
         for p, q in zip(on, on[1:]):
             edges.append([index[p], index[q]])
-            assign.append("B")
-    return json.dumps({
-        "file_spec": 1.1, "file_creator": "origami_logic",
-        "frame_classes": ["creasePattern"],
-        "vertices_coords": verts, "edges_vertices": edges,
-        "edges_assignment": assign,
-    })
+            marks.append("B")
+    return FoldedSheet(verts, edges, marks)
 
 
 def _on_segment(z, a, b, eps=1e-6):

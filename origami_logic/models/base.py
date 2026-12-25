@@ -10,6 +10,7 @@ from typing import Iterator
 from ..errors import ConstantFormula, SettingError  # noqa: F401  (raised by compile)
 from ..logic.formula import Expr, assignments, evaluate, parse, variables
 from ..logic.simplify import simplify
+from ..output.fold import FoldedSheet
 
 
 SCENE_STEPS = (0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0)  # of the folding, from flat
@@ -134,8 +135,12 @@ class FoldingModel(ABC):
         """Drawing of the crease pattern; with `env`, of the folding for these inputs."""
 
     @abstractmethod
+    def sheet(self, pattern, env=None) -> FoldedSheet:
+        """The sheet with its creases; with `env`, folded for these inputs."""
+
     def to_fold(self, pattern, env=None) -> dict:
-        """The same in the FOLD format."""
+        """The sheet in the FOLD format."""
+        return self.sheet(pattern, env).to_fold(f"origami_logic {self.name}", pattern.text)
 
     def to_steps(self, pattern, env, limit: int | None = None) -> tuple[str, int] | None:
         """How to fold it, step by step: a drawing of the first `limit` steps (None: all, or as

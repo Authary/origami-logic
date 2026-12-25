@@ -5,10 +5,11 @@ false. The curtain is the whole truth table on one uncut strip."""
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from ...errors import LayoutError
 from ...logic.formula import assignments
+from ...output.fold import FoldedSheet
 from ..base import FoldingModel, Pattern, Setting
 from . import draw
 from .geometry import Curtain, Ribbon
@@ -21,7 +22,6 @@ MAX_CURTAIN = 6  # variables
 class StripPattern(Pattern):
     strip: Strip
     curtain: Curtain | None = None
-    _fold: dict | None = field(default=None, repr=False)  # the curtain's FOLD file
 
 
 class _StripModel(FoldingModel):
@@ -98,13 +98,12 @@ class RibbonModel(_StripModel):
         return (draw.steps(r, p.text, [values, paper[0].upper() + paper[1:] + "."], limit),
                 len(r.folds) + 1)
 
-    def to_fold(self, p: StripPattern, env=None) -> dict:
-        r = self._ribbon(p, dict.fromkeys(p.variables, False) if env is None else env)
-        f = {**r.to_fold(), "file_title": p.title(None if env is None else r.env)}
+    def sheet(self, p: StripPattern, env=None) -> FoldedSheet:
+        s = self._ribbon(p, dict.fromkeys(p.variables, False) if env is None else env).sheet()
         if env is None:  # which creases to fold is not known yet
-            f["edges_assignment"] = ["B" if k == "B" else "U" for k in f["edges_assignment"]]
-            del f["edges_foldAngle"], f["file_frames"]
-        return f
+            return FoldedSheet(s.points, s.edges, ["B" if k == "B" else "U" for k in s.marks], s.faces)
+        s.inputs = p.values(env)
+        return s
 
 
 class CurtainModel(_StripModel):
@@ -154,7 +153,5 @@ class CurtainModel(_StripModel):
                                                paper[0].upper() + paper[1:] + "."], limit),
                 len(p.curtain.folds) + 1)
 
-    def to_fold(self, p: StripPattern, env=None) -> dict:
-        if p._fold is None:
-            p._fold = {**p.curtain.to_fold(), "file_title": p.text}
-        return p._fold
+    def sheet(self, p: StripPattern, env=None) -> FoldedSheet:
+        return p.curtain.sheet()

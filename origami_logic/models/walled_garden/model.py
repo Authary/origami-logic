@@ -7,9 +7,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from ...output.fold import FoldedSheet
 from ..base import FoldingModel, Pattern, Setting
 from . import draw
-from .fold import to_fold
+from .fold import sheet
 from .plan import Garden
 
 
@@ -93,5 +94,7 @@ class GardenModel(FoldingModel):
         return draw.steps(p.garden, p.values(env), p.creases, p.text, [paper[0].upper() + paper[1:] + "."],
                           p.settings["turn"], p.settings["tilt"], limit)
 
-    def to_fold(self, p: GardenPattern, env=None) -> dict:
-        return {**to_fold(p.garden, self._state(p, env)), "file_title": p.title(env)}
+    def sheet(self, p: GardenPattern, env=None) -> FoldedSheet:
+        s = sheet(p.garden, self._state(p, env))
+        s.inputs = env and p.values(env)
+        return s

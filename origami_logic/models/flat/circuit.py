@@ -8,7 +8,7 @@ from ...errors import LayoutError
 from ...logic.formula import (Const, Expr, evaluate, factor_shared, leaf_names, parse,
                               to_gate_tree, variables)
 from ...logic.simplify import gate_count, simplify as simplify_formula
-from .draw import Scene, SceneGadget, SceneSignal, Style, build_scene, to_fold, to_svg
+from .draw import Scene, SceneGadget, SceneSignal, Style, build_scene, to_svg
 from .layout import JunkMask, layout
 from .pattern import Arrangement, build_arrangement
 from .solver import FoldProblem, Solution
@@ -116,6 +116,3 @@ class OrigamiCircuit:
             style: str | Style | None = None) -> str:
         """SVG drawing in the given style (a name from render.STYLES, or a Style)."""
         return to_svg(self.scene(result, env), style)
-
-    def fold_file(self, result: FoldResult) -> str:
-        return to_fold(self.arrangement, self.layout.paper, result.solution.state)

@@ -12,9 +12,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ...errors import LayoutError
-from ..javascript import Module, source_text
-from ..base import FoldingModel, Pattern, Setting
+from ...output.fold import FoldedSheet
 from ...output.svg import embed, frame, room_for_text, step_sheet, text, under, wrap
+from ..base import FoldingModel, Pattern, Setting
+from ..javascript import COLOURS, Module, sheet_of, source_text
 
 HERE = Path(__file__).parent
 GROUND, INK, PAGE = "#ef5a3c", "#1b1a2e", "#f1ece4"
@@ -104,7 +105,7 @@ class MosaicModel(FoldingModel):
 
     def to_svg(self, p: MosaicPattern, env=None) -> str:
         if env is None:
-            return frame(p.ask("pattern", {"width": 900}), p.text, PAGE)
+            return frame(p.ask("pattern", {"width": 900, "colors": COLOURS}), p.text, PAGE)
         return self._picture(p, p.values(env))
 
     def _picture(self, p: MosaicPattern, env=None) -> str:
@@ -122,7 +123,7 @@ class MosaicModel(FoldingModel):
         p.values(env)
 
         def top(y):
-            pattern, _, h = embed(p.ask("pattern", {"width": 876}), 12, y)
+            pattern, _, h = embed(p.ask("pattern", {"width": 876, "colors": COLOURS}), 12, y)
             over = self._over(p)
             note = ("Seen from the white side; mountains are dash-dot red, valleys dashed blue."
                     + (f" {over[0].upper()}{over[1:]}: the left end stays on the left." if over else ""))
@@ -139,5 +140,5 @@ class MosaicModel(FoldingModel):
         return step_sheet(p.text, [p.facts["paper"]], top, [("Folding the mosaic", steps)],
                           min(limit or MAX_STEPS, MAX_STEPS), INK, GROUND)
 
-    def to_fold(self, p: MosaicPattern, env=None) -> dict:
-        return {**p.ask("fold"), "frame_title": p.text}
+    def sheet(self, p: MosaicPattern, env=None) -> FoldedSheet:
+        return sheet_of(p.ask("fold"), "mosaic:faces_layer")

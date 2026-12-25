@@ -20,6 +20,8 @@ import numpy as np
 from ...errors import ConstantFormula, LayoutError
 from ...logic.formula import Const
 from ...logic.simplify import simplify
+from ...output.fold import FoldedSheet, flat_angles
+from ...output.svg import SERIF, document
 from ..base import SIMPLIFY, FoldingModel, Pattern, versions
 from .geometry import S, Sheet, weave
 from .layers import Layers
@@ -108,41 +110,31 @@ class LoomModel(FoldingModel):
                 for k, (_, _, t) in enumerate(p.sheet.edges)]
 
     # ----- output
-    def to_fold(self, p: LoomPattern, env=None) -> dict:
-        s = p.sheet
-        asg = self._assignment(p, env)
-        fold = {"file_spec": 1.1, "file_creator": "origami_logic loom", "file_title": p.text,
-                "frame_classes": ["creasePattern"], "frame_attributes": ["2D"],
-                "vertices_coords": s.vertices.tolist(),
-                "edges_vertices": [[a, b] for a, b, _ in s.edges], "edges_assignment": asg,
-                "faces_vertices": s.faces,
-                "logic:formula": p.text, "logic:tiles": p.weaving.rows,
-                "logic:ports": {n: {"direction": "in", "left_edge": s.ports["W%d" % i][0],
-                                    "right_edge": s.ports["W%d" % i][1]}
-                                for i, n in enumerate(p.variables + ["r"])},
-                "logic:reading": "bit = 1 iff left_edge is M (the left-hand scale on top), "
-                                 "seen from the front; r is held at 0"}
+    def sheet(self, p: LoomPattern, env=None) -> FoldedSheet:
+        s, st = p.sheet, None if env is None else self.state(p, env)
+        out = FoldedSheet(s.vertices.tolist(), [[a, b] for a, b, _ in s.edges], self._assignment(p, env), s.faces)
+        out.extra = {"logic:tiles": p.weaving.rows,
+                     "logic:ports": {n: {"direction": "in", "left_edge": s.ports["W%d" % i][0],
+                                         "right_edge": s.ports["W%d" % i][1]}
+                                     for i, n in enumerate(p.variables + ["r"])},
+                     "logic:reading": "bit = 1 iff left_edge is M (the left-hand scale on top), "
+                                      "seen from the front; r is held at 0"}
         if env is None:
-            return fold
-        fold["frame_title"] = " ".join(f"{k}={int(bool(v))}" for k, v in env.items())
-        st = self.state(p, env)
+            return out
+        out.inputs = p.values(env)
+        out.extra["logic:folds_flat"] = st is not None
         if st is None:
-            fold["logic:folds_flat"] = False
-            return fold
-        fold["logic:folds_flat"] = True
-        fold["edges_foldAngle"] = [{"M": -180, "V": 180}.get(a, 0) for a in asg]
+            return out
+        out.angles = flat_angles(out.marks)
         L = self.layers(p)
         folded = np.zeros_like(s.vertices)
         for f, vs in enumerate(s.faces):
             folded[vs] = L.folded[f]
-        orders = []  # FOLD: [f, g, 1] if f is on the side of g's normal, [f, g, -1] if not
+        out.folded, out.orders = folded.tolist(), []
         for (i, j), x in L.var.items():
             top, under = (i, j) if x in st else (j, i)
-            orders.append([top, under, 1 if L.up[under] else -1])
-        fold["file_frames"] = [{"frame_classes": ["foldedForm"], "frame_parent": 0,
-                                "frame_inherit": True, "vertices_coords": folded.tolist(),
-                                "faceOrders": orders}]
-        return fold
+            out.orders.append([top, under, 1 if L.up[under] else -1])
+        return out
 
     def figure(self, formula, assignment=None, state=None) -> str:
         return self.to_svg(self.compile(formula), assignment, width=400.0)  # small, with large letters
@@ -193,18 +185,14 @@ class LoomModel(FoldingModel):
             labels.append(f'<text x="{x}" y="{float(yy) + .35 * size:.2f}" font-size="{size:.2f}">'
                           f'{escape(name)}</text>')
         title = p.title(env) + (" (no flat folding)" if env is not None and st is None else "")
-        out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width:.0f}" height="{height:.0f}" '
-               f'viewBox="0 0 {width:.0f} {height:.0f}">',
-               f"<title>{escape(title)}</title>",
-               f'<rect width="{width:.0f}" height="{height:.0f}" fill="{PAGE}"/>',
-               f'<g stroke-width="{thin:.3f}" stroke-linecap="round">', *body, "</g>",
-               f'<g fill="{INK}" font-family="Georgia, serif" font-style="italic" text-anchor="middle">',
+        out = [               f'<g stroke-width="{thin:.3f}" stroke-linecap="round">', *body, "</g>",
+               f'<g fill="{INK}" font-style="italic" text-anchor="middle">',
                *labels, "</g>"]
         if env is not None and st is None:
             out.append(f'<text x="{width / 2:.0f}" y="{margin * k * 0.6:.1f}" fill="{MOUNTAIN}" '
-                       f'font-family="Georgia, serif" font-size="{min(size, width / 30):.2f}" text-anchor="middle">'
+                       f'font-size="{min(size, width / 30):.2f}" text-anchor="middle">'
                        "no flat folding: the formula is false for these inputs</text>")
-        return "\n".join(out + ["</svg>"])
+        return document(width, height, out, title, PAGE, SERIF)
 
 
 def _glyph(x, y, r, bit, xy, k) -> str:

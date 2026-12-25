@@ -63,7 +63,7 @@ def check_fold_file(f):
         y = np.roll(x, -1, axis=1)
         return (x[..., 0] * y[..., 1] - x[..., 1] * y[..., 0]).sum(axis=1)
     assert area(a).min() > 0
-    for i, j, side in f["file_frames"][0]["faceOrders"]:
+    for i, j, side in f["file_frames"][0].get("faceOrders", []):  # left out of large files
         assert i > j and side == np.sign(area(b)[j])  # later faces lie above
 
 

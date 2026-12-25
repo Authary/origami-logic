@@ -1,11 +1,11 @@
 import itertools
-import json
 import math
 
 import pytest
 
 from origami_logic.models.flat import gadgets as G
 from origami_logic.models.flat.circuit import OrigamiCircuit
+from origami_logic.models.flat.draw import sheet
 from origami_logic.logic.formula import evaluate, factor_shared, parse, to_gate_tree, variables
 from origami_logic.models.flat.geometry import ConvexPaper
 from origami_logic.models.flat.pattern import MOUNTAIN, VALLEY, build_arrangement
@@ -140,9 +140,10 @@ def test_outputs_files():
     circ = OrigamiCircuit("a & ~b")
     r = circ.fold({"a": True, "b": False})
     assert circ.svg(r).startswith("<svg")
-    fold = json.loads(circ.fold_file(r))
-    assert set(fold["edges_assignment"]) <= {"M", "V", "B"}
-    assert len(fold["edges_vertices"]) == len(fold["edges_assignment"])
+    drawn = sheet(circ.arrangement, circ.layout.paper, r.solution.state)
+    assert set(drawn.marks) == {"M", "V", "B"} and len(drawn.edges) == len(drawn.marks)
+    everything = sheet(circ.arrangement, circ.layout.paper)
+    assert set(everything.marks) == {"M", "B", "U"} and len(everything.edges) > len(drawn.edges)
 
 
 def test_svg_is_valid_xml_and_pdf(tmp_path):

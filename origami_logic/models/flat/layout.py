@@ -28,9 +28,9 @@ import itertools
 import math
 from dataclasses import dataclass, field
 
-from . import gadgets as G
 from ...errors import LayoutError
 from ...logic.formula import Const, Expr, Op, Var
+from . import gadgets as G
 from .geometry import SQRT3, WIRE_SPACING, ConvexPaper, cross, dot, unit
 from .pattern import MOUNTAIN, VALLEY, Crease, Gadget, Port
 

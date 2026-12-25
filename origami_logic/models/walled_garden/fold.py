@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ...output.fold import FoldedSheet
 from .plan import Garden
 
 
@@ -171,7 +172,7 @@ def creases(F: list[Facet]) -> list[Crease]:
     return list(E.values())
 
 
-def to_fold(g: Garden, S) -> dict:
+def sheet(g: Garden, S) -> FoldedSheet:
     """Crease pattern and folded state in 3D; the y axis points up the sheet."""
     F = facets(g, S)
     E = creases(F)
@@ -189,10 +190,5 @@ def to_fold(g: Garden, S) -> dict:
         ids = [vertex(p, q) for p, q in zip(f.p, f.q)]
         area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(f.p, f.p[1:] + f.p[:1]))
         faces.append(ids[::-1] if area > 0 else ids)
-    return {"file_spec": 1.1, "file_creator": "origami_logic garden",
-            "frame_classes": ["creasePattern"], "frame_attributes": ["2D"], "vertices_coords": paper,
-            "edges_vertices": [[vertex(p, q) for p, q in zip(e.p, e.q)] for e in E],
-            "edges_assignment": [e.mark for e in E], "edges_foldAngle": [e.angle for e in E],
-            "faces_vertices": faces,
-            "file_frames": [{"frame_classes": ["foldedForm"], "frame_attributes": ["3D"], "frame_parent": 0,
-                             "frame_inherit": True, "vertices_coords": folded}]}
+    return FoldedSheet(paper, [[vertex(p, q) for p, q in zip(e.p, e.q)] for e in E], [e.mark for e in E],
+                       faces, [e.angle for e in E], folded)

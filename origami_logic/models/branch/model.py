@@ -12,9 +12,10 @@ from pathlib import Path
 
 from ...errors import ConstantFormula, LayoutError
 from ...logic.formula import Const, Expr, Not, Var
-from ..javascript import Module, source_text
-from ..base import FoldingModel, Pattern, Setting
+from ...output.fold import FoldedSheet
 from ...output.svg import embed, frame, room_for_text, step_sheet, text, wrap
+from ..base import FoldingModel, Pattern, Setting
+from ..javascript import COLOURS, Module, sheet_of, source_text
 
 HERE = Path(__file__).parent
 GROUND, INK = "#f6b8a0", "#1c2b22"
@@ -105,7 +106,7 @@ class BranchModel(FoldingModel):
 
     def to_svg(self, p: BranchPattern, env=None) -> str:
         if env is None:
-            return frame(_branch("pattern", p.source, {"width": 900}), p.text, "#fff")
+            return frame(_branch("pattern", p.source, {"width": 900, "colors": COLOURS}), p.text, "#fff")
         return self._plant(p, p.values(env))
 
     def _plant(self, p: BranchPattern, env) -> str:
@@ -121,7 +122,7 @@ class BranchModel(FoldingModel):
         env = p.values(env)
 
         def top(y):
-            pattern, w, h = embed(_branch("pattern", p.source, {"width": 580}), 12, y)
+            pattern, w, h = embed(_branch("pattern", p.source, {"width": 580, "colors": COLOURS}), 12, y)
             regions, _, h2 = embed(room_for_text(_branch("regions", p.source, {"width": 270})), 612, y)
             note = ("The sheet, coloured by what each region becomes: leaves dark green, stems pale. On the left, all "
                     "the creases of the open branch: mountains red, valleys blue.")
@@ -136,6 +137,10 @@ class BranchModel(FoldingModel):
             ("Folding the branch", cells(_branch("making", p.source, size))),
             (f"Reading it for {values}", cells(_branch("reading", p.source, env, size)))], limit, INK, GROUND)
 
-    def to_fold(self, p: BranchPattern, env=None) -> dict:
+    def sheet(self, p: BranchPattern, env=None) -> FoldedSheet:
         env = None if env is None else p.values(env)
-        return {**_branch("fold", p.source, env, p.settings["show"]), "frame_title": p.title(env)}
+        s = sheet_of(_branch("fold", p.source, env, p.settings["show"]), "branch:faces_layer", env)
+        # branch.js lists the layers as its drawing of the branch shows them, but its mountains and
+        # valleys fold the paper into the mirror image of this drawing: the last layer is at the bottom
+        s.layers.reverse()
+        return s

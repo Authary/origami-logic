@@ -18,6 +18,10 @@ from pathlib import Path
 
 from ..errors import FormulaError, LayoutError
 from ..logic.formula import Const, Expr, Not, Var
+from ..output.colours import MOUNTAIN, VALLEY
+from ..output.fold import FoldedSheet
+
+COLOURS = {"mountain": MOUNTAIN, "valley": VALLEY}  # given to the modules when they draw a pattern
 
 _WORDS = re.compile(r"(?i)(iff|implies|not|and|or|xor|true|false)$")
 
@@ -96,3 +100,10 @@ class Module:
                 raise RuntimeError(f"Node.js stopped while running {self.path.name}")
             return answer
         return send
+
+
+def sheet_of(fold: dict, layers: str, inputs: dict | None = None) -> FoldedSheet:
+    """The FOLD file of one of the designer's modules. `layers`: its own field for the order of the faces."""
+    return FoldedSheet(fold["vertices_coords"], fold["edges_vertices"], fold["edges_assignment"],
+                       fold["faces_vertices"], fold["edges_foldAngle"],
+                       fold["file_frames"][0]["vertices_coords"], fold[layers], inputs=inputs)

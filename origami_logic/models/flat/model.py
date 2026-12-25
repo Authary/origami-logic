@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field, replace
 
 from ...logic.formula import to_text
+from ...output.fold import FoldedSheet
 from ..base import SIMPLIFY, FoldingModel, Pattern, Setting
 from .circuit import FoldResult, OrigamiCircuit
-from .draw import PAGES, STYLES, Style, SvgRenderer, fit_to_page
+from .draw import PAGES, STYLES, Style, SvgRenderer, fit_to_page, sheet
 
 
 @dataclass
@@ -68,7 +68,8 @@ class FlatModel(FoldingModel):
     def to_svg(self, p: FlatPattern, env=None) -> str:
         return p.circuit.svg(None if env is None else p.fold(env), env, style=p.style)
 
-    def to_fold(self, p: FlatPattern, env=None) -> dict:
-        if env is None:
-            raise ValueError("the flat model exports foldings only: give the input values")
-        return json.loads(p.circuit.fold_file(p.fold(env)))
+    def sheet(self, p: FlatPattern, env=None) -> FoldedSheet:
+        c = p.circuit
+        s = sheet(c.arrangement, c.layout.paper, None if env is None else p.fold(env).solution.state)
+        s.inputs = env and p.values(env)
+        return s
