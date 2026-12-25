@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from collections import Counter
 
 import numpy as np
 import pytest
@@ -72,6 +73,10 @@ def test_folded_sheets(name):
     assert f["file_creator"] == f"origami_logic {name}" and f["file_title"] == p.text
     assert f.get("frame_title", "a=1 b=1 c=0") == "a=1 b=1 c=0"
     assert len(s.edges) == len(s.marks) and set(s.marks) <= set("MVFUB")
+    ends = Counter(v for edge in s.edges for v in edge)
+    assert set(ends) == set(range(len(s.points)))  # no isolated point
+    outline = Counter(v for edge, mark in zip(s.edges, s.marks) if mark == "B" for v in edge)
+    assert outline and set(outline.values()) == {2}  # the edge of the paper is closed
     if s.folded is None:
         return
     P, Q = np.array(s.points, float), np.array(s.folded, float)

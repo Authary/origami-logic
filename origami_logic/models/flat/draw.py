@@ -501,22 +501,42 @@ def sheet(arr: Arrangement, paper: ConvexPaper, state: list[int] | None = None) 
             edges.append([u, v])
             kind = kinds[0] if state is None else state[e]
             marks.append("U" if state is None and optional else "M" if kind == MOUNTAIN else "V")
-    # boundary: paper corners, plus boundary vertices, sorted along the outline
+    # boundary: along each side of the paper, from corner to corner through the ends of the creases
+    used = {i for e in edges for i in e}
+    ends = {z: i for i, z in enumerate(arr.vertices) if i in used}
+    for z in paper.corners:
+        if z not in ends:
+            ends[z] = len(verts)
+            verts.append([z.real, z.imag])
     n = len(paper.corners)
-    index = {z: i for i, z in enumerate(arr.vertices)}
     for i in range(n):
         a, b = paper.corners[i], paper.corners[(i + 1) % n]
-        on = [z for z in arr.vertices if _on_segment(z, a, b)]
-        for z in (a, b):
-            if z not in index:
-                index[z] = len(verts)
-                verts.append([z.real, z.imag])
-                on.append(z)
-        on = sorted(set(on), key=lambda z: abs(z - a))
+        on = sorted((z for z in ends if _on_segment(z, a, b)), key=lambda z: abs(z - a))
         for p, q in zip(on, on[1:]):
-            edges.append([index[p], index[q]])
+            edges.append([ends[p], ends[q]])
             marks.append("B")
-    return FoldedSheet(verts, edges, marks)
+    return FoldedSheet(*_join(verts, edges, marks))
+
+
+def _join(verts, edges, marks):
+    """Makes one crease of the pieces in line that a crease left unfolded had cut, and drops the unused points."""
+    edges = dict(enumerate(edges))
+    at = {}
+    for e, ends in edges.items():
+        for v in ends:
+            at.setdefault(v, []).append(e)
+    for v, here in at.items():
+        if len(here) != 2 or marks[here[0]] != marks[here[1]]:
+            continue
+        e, f = here
+        a, b = (next(w for w in edges[k] if w != v) for k in here)
+        if _on_segment(complex(*verts[v]), complex(*verts[a]), complex(*verts[b])):
+            edges[e] = [a, b]
+            del edges[f]
+            at[b] = [e if k == f else k for k in at[b]]
+            at[v] = []
+    new = {v: i for i, v in enumerate(sorted({v for ends in edges.values() for v in ends}))}
+    return ([verts[v] for v in new], [[new[v] for v in ends] for ends in edges.values()], [marks[e] for e in edges])
 
 
 def _on_segment(z, a, b, eps=1e-6):

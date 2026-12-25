@@ -1,8 +1,10 @@
+import cmath
 import itertools
 import math
 
 import pytest
 
+from origami_logic.models import get_model
 from origami_logic.models.flat import gadgets as G
 from origami_logic.models.flat.circuit import OrigamiCircuit
 from origami_logic.models.flat.draw import sheet
@@ -297,3 +299,24 @@ def test_page_fit_a4(text):
     assert (y1 - y0) * k <= h - 2 * st.page_margin + 1e-6
     widths = [ls.width for ls in st.lines.values() if ls is not None]
     assert min(widths) * k >= st.min_line_mm - 1e-9
+
+
+@pytest.mark.parametrize("text", ["a & b", "(a & b) | ~c", "a ^ b"])
+def test_exported_creases_fold_flat(text):
+    """In the file itself, without the program's own structures: Maekawa and Kawasaki at every vertex."""
+    model = get_model("flat")
+    p = model.compile(text)
+    for values in itertools.product((False, True), repeat=len(p.variables)):
+        s = model.sheet(p, dict(zip(p.variables, values)))
+        z = [complex(*q) for q in s.points]
+        around = {}
+        for (u, v), mark in zip(s.edges, s.marks):
+            around.setdefault(u, []).append((cmath.phase(z[v] - z[u]), mark))
+            around.setdefault(v, []).append((cmath.phase(z[u] - z[v]), mark))
+        for creases in around.values():
+            marks = [m for _, m in creases]
+            if "B" in marks:
+                continue
+            assert abs(marks.count("M") - marks.count("V")) == 2
+            a = sorted(t for t, _ in creases)
+            assert sum(a[1::2]) - sum(a[::2]) == pytest.approx(math.pi, abs=1e-6)
