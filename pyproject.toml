@@ -12,18 +12,14 @@ pdf = ["cairosvg"]
 design = ["scipy"]  # tools/design_*.py: new gates and twists for the pleat models
 
 [project.scripts]
-origami-logic = "origami_logic.__main__:main"
+origami-logic = "origami_logic.cli:main"
 
 [build-system]
 requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
-[tool.setuptools]
-packages = ["origami_logic", "origami_logic.models", "origami_logic.models.rigid_pleat", "origami_logic.models.twist", "origami_logic.models.blossom", "origami_logic.models.loom", "origami_logic.models.tanzaku", "origami_logic.models.garden", "origami_logic.models.branch", "origami_logic.models.mosaic"]
+[tool.setuptools.packages.find]
+include = ["origami_logic*"]
 
 [tool.setuptools.package-data]
-"origami_logic" = ["explanations.json"]
-"origami_logic.models.rigid_pleat" = ["gates.json"]
-"origami_logic.models.twist" = ["twists.json"]
-"origami_logic.models.branch" = ["branch.js", "bridge.js"]
-"origami_logic.models.mosaic" = ["mosaic.js", "bridge.js"]
+"*" = ["*.json", "*.js"]

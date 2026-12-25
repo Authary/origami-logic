@@ -4,3 +4,7 @@ __pycache__/
 *.egg-info/
 site/
 /resultat_*
+
+# Personal files, kept out of the repository
+/local/
+/handmade tests - do not touch/

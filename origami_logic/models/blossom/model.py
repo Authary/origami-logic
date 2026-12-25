@@ -11,8 +11,8 @@ from xml.sax.saxutils import escape
 import numpy as np
 
 from ...errors import LayoutError
-from ...formula import Const, Expr, assignments, evaluate, parse, variables
-from ...simplify import simplify as simplify_formula
+from ...logic.formula import Const, Expr, assignments, evaluate, parse, variables
+from ...logic.simplify import simplify as simplify_formula
 from ..base import SCENE_STEPS, Capabilities, ConstantFormula, FoldingModel, Reading
 from .tree import Literal, to_gate_tree
 from .layout import CENTRE, COPIES, HALF, RADIUS, SHRINK, Spot, gates, spots

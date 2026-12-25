@@ -1,4 +1,4 @@
-// What the Python side of the branch model asks of branch.js (see origami_logic/javascript.py).
+// What the Python side of the branch model asks of branch.js (see origami_logic/models/javascript.py).
 Branch => {
   const kept = new Map();  // the last formulas compiled
   const get = src => {

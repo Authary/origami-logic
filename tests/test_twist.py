@@ -7,8 +7,8 @@ import pytest
 
 from origami_logic.errors import LayoutError
 from origami_logic.models import ConstantFormula, get_model
-from origami_logic.models.rigid_pleat.enumerate_states import rigid_states
-from origami_logic.models.twist.model import TWISTS
+from origami_logic.models.pleats.enumerate_states import rigid_states
+from origami_logic.models.pleats.twist import TWISTS
 
 model = get_model("twist")
 

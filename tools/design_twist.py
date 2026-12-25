@@ -1,5 +1,5 @@
 """Compute the central twists of the twist mandala (needs scipy): writes
-origami_logic/models/twist/twists.json.
+origami_logic/models/pleats/twists.json.
 
 The twist is a ring of 2m pleats, like the gates of the rigid pleat model, with m-fold symmetry:
 every turn is 180/m degrees and the skews alternate between s and 180 - 360/m - s. Then two
@@ -17,7 +17,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
 from design_ring import draw  # noqa: E402
-from origami_logic.models.rigid_pleat.enumerate_states import rigid_states  # noqa: E402
+from origami_logic.models.pleats.enumerate_states import rigid_states  # noqa: E402
 
 SHAPES = {4: (-62, 5.0), 6: (-38, 5.0)}  # arms -> first skew (degrees), least side of the centre
 
@@ -52,6 +52,6 @@ def twist(arms, skew, side):
 
 
 if __name__ == "__main__":
-    out = ROOT / "origami_logic/models/twist/twists.json"
+    out = ROOT / "origami_logic/models/pleats/twists.json"
     out.write_text(json.dumps({n: twist(n, *shape) for n, shape in SHAPES.items()}))
     print(f"wrote {out}")

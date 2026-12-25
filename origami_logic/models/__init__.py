@@ -11,16 +11,16 @@ from .base import Capabilities, ConstantFormula, FoldingModel, Reading, Setting
 
 # name -> (module, class)
 MODELS = {
-    "flat": ("flat", "FlatModel"),
-    "rigid-pleat": ("rigid_pleat", "RigidPleatModel"),
-    "twist": ("twist", "TwistModel"),
-    "blossom": ("blossom", "BlossomModel"),
-    "loom": ("loom", "LoomModel"),
-    "ribbon": ("tanzaku", "RibbonModel"),
-    "curtain": ("tanzaku", "CurtainModel"),
-    "walled-garden": ("garden", "GardenModel"),
-    "branch": ("branch", "BranchModel"),
-    "mosaic": ("mosaic", "MosaicModel"),
+    "flat": ("flat.model", "FlatModel"),
+    "rigid-pleat": ("pleats.rigid", "RigidPleatModel"),
+    "twist": ("pleats.twist", "TwistModel"),
+    "blossom": ("blossom.model", "BlossomModel"),
+    "loom": ("loom.model", "LoomModel"),
+    "ribbon": ("ribbon.model", "RibbonModel"),
+    "curtain": ("ribbon.model", "CurtainModel"),
+    "walled-garden": ("walled_garden.model", "GardenModel"),
+    "branch": ("branch.model", "BranchModel"),
+    "mosaic": ("mosaic.model", "MosaicModel"),
 }
 
 

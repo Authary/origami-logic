@@ -6,11 +6,12 @@ from __future__ import annotations
 import json
 from dataclasses import asdict
 
-from . import explanations, fca
+from . import help as help_texts
+from .logic import contexts
 from .errors import FormulaError, LayoutError
 from .models import MODELS, ConstantFormula, get_model
 from .models.base import FoldingModel
-from .render import STYLES
+from .models.flat.draw import STYLES
 
 _current = None  # (model, pattern, drawing options) last compiled
 
@@ -36,7 +37,7 @@ def info():
     return {"models": [{"name": m.name, "description": m.description, "styles": m.styles,
                         "scene": type(m).scene is not FoldingModel.scene,
                         "steps": type(m).to_steps is not FoldingModel.to_steps,
-                        "scroll": m.scroll, "tagline": explanations.tagline(m.name), "examples": m.examples, "settings": [asdict(s) for s in m.settings]}
+                        "scroll": m.scroll, "tagline": help_texts.tagline(m.name), "examples": m.examples, "settings": [asdict(s) for s in m.settings]}
                        for m in models],
             "styles": [{"name": s.name, "description": s.description} for s in STYLES.values()]}
 
@@ -44,26 +45,26 @@ def info():
 @_api
 def explain(model_name: str):
     """The text of the help panel, asked for when it is opened."""
-    return explanations.explanation(model_name)
+    return help_texts.explanation(model_name)
 
 
 @_api
 def picture(model_name: str, number: int):
     """A picture of the help panel. The formula being folded is left alone."""
-    return {"svg": explanations.picture(model_name, number)}
+    return {"svg": help_texts.picture(model_name, number)}
 
 
 @_api
 def context(text: str):
     try:
-        ctx = fca.parse_cxt(text)
+        ctx = contexts.parse_cxt(text)
     except ValueError as e:
         raise FormulaError(str(e)) from None
-    names = fca.identifiers(ctx.attributes)
-    basis = fca.proper_premise_basis(ctx)
-    return {"formula": fca.basis_formula(ctx, basis, names),
+    names = contexts.identifiers(ctx.attributes)
+    basis = contexts.proper_premise_basis(ctx)
+    return {"formula": contexts.basis_formula(ctx, basis, names),
             "names": dict(zip(names, ctx.attributes)),
-            "implications": [fca.format_implication(ctx, i) for i in basis]}
+            "implications": [contexts.format_implication(ctx, i) for i in basis]}
 
 
 @_api

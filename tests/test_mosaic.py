@@ -12,7 +12,7 @@ import pytest
 
 from origami_logic import web
 from origami_logic.errors import LayoutError
-from origami_logic.formula import evaluate, parse
+from origami_logic.logic.formula import evaluate, parse
 from origami_logic.models import get_model
 from origami_logic.models.mosaic.model import HERE
 

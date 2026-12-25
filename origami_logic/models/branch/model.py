@@ -11,10 +11,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ...errors import LayoutError
-from ...formula import Const, Expr, Not, Var, evaluate, parse, variables
-from ...javascript import Module, source_text
+from ...logic.formula import Const, Expr, Not, Var, evaluate, parse, variables
+from ..javascript import Module, source_text
 from ..base import Capabilities, ConstantFormula, FoldingModel, Reading, Setting
-from ..svg import embed, frame, room_for_text, step_sheet, text, wrap
+from ...output.svg import embed, frame, room_for_text, step_sheet, text, wrap
 
 HERE = Path(__file__).parent
 GROUND, INK = "#f6b8a0", "#1c2b22"

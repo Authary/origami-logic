@@ -41,6 +41,6 @@ def test_build(tmp_path):
     assert all((site / f).exists() for f in ("index.html", "worker.js", "view3d.js"))
     names = zipfile.ZipFile(site / "origami_logic.zip").namelist()
     assert "origami_logic/web.py" in names
-    assert "origami_logic/models/rigid_pleat/gates.json" in names
-    assert "origami_logic/models/twist/twists.json" in names
+    assert "origami_logic/models/pleats/gates.json" in names
+    assert "origami_logic/models/pleats/twists.json" in names
     assert "origami_logic/models/branch/branch.js" in names

@@ -18,8 +18,8 @@ from xml.sax.saxutils import escape
 import numpy as np
 
 from ...errors import LayoutError
-from ...formula import Const, Expr, evaluate, parse, variables
-from ...simplify import simplify as simplify_formula
+from ...logic.formula import Const, Expr, evaluate, parse, variables
+from ...logic.simplify import simplify as simplify_formula
 from ..base import Capabilities, ConstantFormula, FoldingModel, Reading
 from .geometry import S, Sheet, weave
 from .layers import Layers

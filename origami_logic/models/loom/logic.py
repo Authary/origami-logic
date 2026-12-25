@@ -14,7 +14,7 @@ A literal is +i or -i.
 
 from __future__ import annotations
 
-from ...formula import Const, Expr, Not, Op, Var
+from ...logic.formula import Const, Expr, Not, Op, Var
 
 
 class Weaving:

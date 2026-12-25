@@ -5,9 +5,9 @@ import json
 
 import pytest
 
-from origami_logic.__main__ import main
+from origami_logic.cli import main
 from origami_logic.errors import FormulaError
-from origami_logic.formula import parse
+from origami_logic.logic.formula import parse
 from origami_logic.models import MODELS, ConstantFormula, get_model
 
 # SHA-256 of the flat model's crease patterns, taken before the models were separated.

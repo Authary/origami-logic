@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Iterator
 
 from ..errors import LayoutError  # noqa: F401  (raised by compile)
-from ..formula import assignments
+from ..logic.formula import assignments
 
 
 SCENE_STEPS = (0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0)  # of the folding, from flat

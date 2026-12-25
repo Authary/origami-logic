@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Union
 
-from ...formula import Const, Expr, Not, Op, Var
+from ...logic.formula import Const, Expr, Not, Op, Var
 
 
 @dataclass(frozen=True)

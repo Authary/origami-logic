@@ -10,10 +10,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import origami_logic.javascript as javascript
+import origami_logic.models.javascript as javascript
 from origami_logic import web
 from origami_logic.errors import FormulaError, LayoutError
-from origami_logic.formula import assignments, evaluate, parse, variables
+from origami_logic.logic.formula import assignments, evaluate, parse, variables
 from origami_logic.models import ConstantFormula, get_model
 from origami_logic.models.branch.model import HERE, _literals
 

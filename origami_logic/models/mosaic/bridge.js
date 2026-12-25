@@ -1,4 +1,4 @@
-// What the Python side of the mosaic model asks of mosaic.js (see origami_logic/javascript.py).
+// What the Python side of the mosaic model asks of mosaic.js (see origami_logic/models/javascript.py).
 Mosaic => {
   const kept = new Map();  // the last mosaics compiled
   const get = (src, order) => {
