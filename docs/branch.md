@@ -1,5 +1,23 @@
 # The branch model
 
+![(x | y) & (~x | z) as a branch, for x = 1, y = 0, z = 1](../examples/branch_folded.svg)
+
+`--model branch` grows the formula into a **branch with leaves, folded flat from one uncut convex sheet** by the
+tree method of origami design. A cluster of leaves is a variable, told by their number, and a kink in its
+stalk means "not". A fork means "and", a stem with alternate shoots means "or". To evaluate, close the false
+leaves; then, towards the foot, every fork with a closed branch and every stem with only closed shoots.
+**The formula is true if the branch is still open; a false one closes into a single stick.**
+
+```
+python -m origami_logic --model branch "(x | y) & (~x | z)" x=1 y=0 z=1 -o out
+```
+
+`out_steps.svg` shows [how to fold it and how to read it](../examples/branch_steps.svg). This model is the JavaScript
+of the "logic in leaf" handoff, unchanged: nothing to install for the web page, but the command line needs
+[Node.js](https://nodejs.org) (12 or later).
+
+## Where it comes from
+
 `--model branch` (`origami_logic/models/branch/`) is the "logic in leaf" handoff (`branch-handoff.zip`). A formula
 becomes a branch with leaves, folded flat from one uncut convex sheet, that closes when the formula is false.
 
@@ -8,7 +26,7 @@ becomes a branch with leaves, folded flat from one uncut convex sheet, that clos
 This model is the hardest to rewrite in another language, so `branch.js` is the designer's file, unchanged.
 
 - In the web page, Python itself runs inside the browser's JavaScript engine, which runs `branch.js` directly.
-- Elsewhere, `origami_logic/javascript.py` starts Node.js (12 or later) once and exchanges lines of JSON with it.
+- Elsewhere, `origami_logic/models/javascript.py` starts Node.js (12 or later) once and exchanges lines of JSON with it.
   Without Node.js, this model gives a message and the others work as usual.
 - `bridge.js` lists the functions that Python may call. `model.py` reads the formula with this program's parser, writes
   it again in the syntax of `branch.js`, and lays out the sheet of folding steps.

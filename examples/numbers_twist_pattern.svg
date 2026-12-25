@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" font-family="Georgia, serif">
 <title>((even &amp; odd) -&gt; (prime &amp; square)) &amp; ((prime &amp; square) -&gt; (even &amp; odd))</title>
 <rect width="1000" height="1000" fill="#ddd2bf"/>
 <g stroke-width="0.129" stroke-linejoin="round">
@@ -3293,7 +3293,7 @@
 <path d="M440.84,481.64L350.24,324.71" stroke="#3b3630" stroke-width="0.321"/>
 <path d="M454.35,492.20L354.49,319.22" stroke="#3b3630" stroke-width="0.321"/>
 </g>
-<g fill="#3b3630" font-family="Georgia, serif" font-style="italic" text-anchor="middle">
+<g fill="#3b3630" font-style="italic" text-anchor="middle">
 <text x="301.99" y="510.46" font-size="7.07">1</text>
 <text x="284.81" y="573.78" font-size="7.07">1</text>
 <text x="235.21" y="573.95" font-size="7.07">1</text>

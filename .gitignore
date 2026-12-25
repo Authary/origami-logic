@@ -3,6 +3,7 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 site/
+build/
 /resultat_*
 
 # Personal files, kept out of the repository

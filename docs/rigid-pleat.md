@@ -12,14 +12,15 @@ python -m origami_logic --model rigid-pleat "(a -> b) & (b -> c)" a=1 b=0 c=1 -o
 
 | Path | Contents |
 |---|---|
-| `origami_logic/formula.py` | **Shared.** Parser, evaluation |
+| `origami_logic/logic/formula.py` | **Shared.** Parser, evaluation |
 | `origami_logic/models/base.py` | **Shared.** Interface of the folding models |
-| `origami_logic/models/rigid_pleat/` | **This model.** Gates, layout, folding, checks, export |
+| `origami_logic/models/pleats/` | Gates, layout, folding, checks and export, shared with [the twist mandala](twist.md) |
+| `.../rigid.py` | **This model** |
 | `.../tree.py` | Reduction to a tree of two-input functions |
 | `.../gates.json` | The four gate sheets, with exact coordinates |
 | `.../enumerate_states.py` | Lists every rigid state of a sheet; the proof tool for gates |
 | `tools/design_ring.py` | Finds and draws new gates |
-| `tests/test_rigid_pleat.py` | Tests, including 30 sheets that must match the original JavaScript version |
+| `tests/test_pleats.py` | Tests, including 30 sheets that must match the original JavaScript version |
 
 ## 2. How a bit is represented
 

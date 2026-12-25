@@ -1,6 +1,27 @@
 # The ribbon and curtain models
 
-`--model ribbon` and `--model curtain` (`origami_logic/models/tanzaku/`) are a port to Python of the
+![The truth table of (x | y) & (~x | z) on one strip](../examples/curtain_folded.svg)
+
+`--model ribbon` turns the formula into **one strip of paper**, folded by a single kind of move. White
+paper falls left, towards F; blue falls right, towards T; a fold reverses the direction. Each crease has
+a label such as `x`, `¬y` or `x⊕y`: fold it if the label is true, leave it flat otherwise. **The end of the
+strip lands on T if the formula is true, on F if it is false.**
+
+`--model curtain` folds the **whole truth table on one uncut strip** (above): down the ribbon of the
+first assignment, along a bar, up the next one, and so on. The inputs only choose which ribbon is highlighted.
+
+```
+python -m origami_logic --model ribbon "(x | y) & (~x | z)" x=1 y=0 z=1 --set form=reduced -o out
+```
+
+This also writes `out_steps.svg`, the crease pattern and [a drawing for every fold](../examples/ribbon_steps.svg).
+`--set form=written` (the default) follows the formula, `form=reduced` gives equivalent formulas the same
+ribbon; `--set slant=30` and `--set width=120` change the look. The paper does not make the
+creases of a same variable agree.
+
+## Where it comes from
+
+`--model ribbon` and `--model curtain` (`origami_logic/models/ribbon/`) are a port to Python of the
 "logic tanzaku" handoff (`tanzaku-handoff.zip`: guide, reference code in JavaScript, test vectors).
 A formula becomes one strip of paper, and every step of the folding is the same valley fold.
 
@@ -59,7 +80,7 @@ than 200 faces leaves out the order of the layers.
 
 ## How the port was checked
 
-`tests/test_tanzaku.py` reproduces the reference vectors (`tests/tanzaku/vectors.json`), and checks
+`tests/test_ribbon.py` reproduces the reference vectors (`tests/ribbon/vectors.json`), and checks
 random formulas: value for every assignment, no stretching or tearing, landing point, creases of the
 curtain that do not cross, congruent faces and layer order in the FOLD files. During the port, the FOLD
 files and step texts were also compared with those of the JavaScript code on 360 random ribbons

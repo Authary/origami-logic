@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000">
-<title>(rectangle -&gt; (parallelogram &amp; right_angle &amp; equal_diagonals)) &amp; (((parallelogram &amp; right_angle) -&gt; (rectangle &amp; equal_diagonals)) &amp; ((parallelogram &amp; equal_diagonals) -&gt; (rectangle &amp; right_angle)))</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" font-family="Georgia, serif">
+<title>(rectangle -&gt; (parallelogram &amp; right_angle &amp; equal_diagonals)) &amp; (((parallelogram &amp; right_angle) -&gt; (rectangle &amp; equal_diagonals)) &amp; ((parallelogram &amp; equal_diagonals) -&gt; (rectangle &amp; right_angle))): rectangle=1 parallelogram=1 right_angle=1 equal_diagonals=1</title>
 <rect width="1000" height="1000" fill="#d3c6b0"/>
 <g opacity="0.2">
 <polygon points="183.98,308.21 162.18,305.50 161.87,314.17 187.54,317.36" fill="#3b3630"/>
@@ -623,7 +623,7 @@
 <polygon points="112.66,494.27 98.37,486.94 95.10,497.97 111.93,506.61" fill="#906e28" stroke="#906e28" stroke-width="0.484"/>
 <polygon points="587.83,839.38 588.63,855.42 599.81,852.74 598.88,833.85" fill="#ffd34d" stroke="#ffd34d" stroke-width="0.484"/>
 </g>
-<g font-family="Georgia, serif" font-style="italic" text-anchor="middle">
+<g font-style="italic" text-anchor="middle">
 <text x="683.92" y="379.01" font-size="3.811" fill="#3b3630">parallelogram</text>
 <text x="731.74" y="347.73" font-size="4.504" fill="#3b3630">right_angle</text>
 <text x="668.79" y="244.07" font-size="4.129" fill="#3b3630">equal_diagonals</text>

@@ -1,5 +1,32 @@
 # The loom model
 
+![(a -> b) & ~c, folded for a = 1, b = 1, c = 0](../examples/implication_loom_folded.svg)
+
+`--model loom` weaves the formula from **threads**, pleats of width 1, on one uncut rectangle. It
+
+**Every crease is folded and none is prescribed mountain or valley**, so the folded outline is the same
+for every input; only the order of the layers changes. A thread carries 1 when its upper scale
+lies on top (its upper crease is a mountain, seen from the front), 0 when the lower one does.
+
+The inputs enter on the left, with one more thread, **r, held at 0** by the folder: since
+reversing all the layers complements every thread, something must say which way is "no". Then
+**the sheet folds flat exactly for the inputs that make the formula true, and does not fold flat
+at all for the others.** There is no output wire: the answer is whether the paper folds.
+
+The sheet is a grid of four square tiles (crossing, tie, counter-tie and law, the last saying of
+three threads that they are not all equal). The formula becomes clauses (Tseitin, with hidden
+threads), each clause laws on three threads, one row and three columns per law. The drawing
+shows the mountains (red) and valleys (dashed blue) of one flat folding, with a half-dark disc
+at each input: dark on the side of the scale on top. The FOLD file also has the folded
+coordinates and the order of the layers (`faceOrders`), for [Flat-Folder](https://origamimagic.github.io/flat-folder/).
+
+Correctness is global, not local: `--check-all` solves the order of the layers of the **whole
+sheet** (taco-taco, taco-tortilla and transitivity) for every input. Sheets get large (a few
+hundred to several thousand faces, up to 3000 tiles); a sheet of 7000 faces takes about 10 s,
+more in the page. Folding real paper of this size is impractical: this is exact geometry.
+
+## Where it comes from
+
 `--model loom` (`origami_logic/models/loom/`) is a port of the "origami loom" handoff
 (`origami-loom-handoff.zip`: specification, reference code in Python with shapely, tests).
 This note says what was taken over unchanged, what was changed and how the port was checked.

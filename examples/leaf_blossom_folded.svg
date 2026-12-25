@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000">
-<title>(((bot -&gt; ((s1 &amp; i12 &amp; i13) &amp; (i24 &amp; i34 &amp; s4))) &amp; (s1 -&gt; (i12 &amp; i13))) &amp; ((i12 -&gt; i13) &amp; ((i34 -&gt; i24) &amp; (s4 -&gt; (i24 &amp; i34))))) &amp; ((((s1 &amp; i24) -&gt; (i34 &amp; s4)) &amp; ((s1 &amp; i34) -&gt; s4)) &amp; (((i12 &amp; i34) -&gt; (s1 &amp; s4)) &amp; (((i12 &amp; s4) -&gt; s1) &amp; ((i13 &amp; s4) -&gt; (s1 &amp; i12)))))</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" font-family="Georgia, serif">
+<title>(((bot -&gt; ((s1 &amp; i12 &amp; i13) &amp; (i24 &amp; i34 &amp; s4))) &amp; (s1 -&gt; (i12 &amp; i13))) &amp; ((i12 -&gt; i13) &amp; ((i34 -&gt; i24) &amp; (s4 -&gt; (i24 &amp; i34))))) &amp; ((((s1 &amp; i24) -&gt; (i34 &amp; s4)) &amp; ((s1 &amp; i34) -&gt; s4)) &amp; (((i12 &amp; i34) -&gt; (s1 &amp; s4)) &amp; (((i12 &amp; s4) -&gt; s1) &amp; ((i13 &amp; s4) -&gt; (s1 &amp; i12))))): bot=0 s1=1 i12=1 i13=1 i24=0 i34=0 s4=0</title>
 <rect width="1000" height="1000" fill="#d3c6b0"/>
 <g opacity="0.2">
 <polygon points="648.88,355.10 640.68,356.24 639.16,359.98 648.82,358.64" fill="#3b3630"/>
@@ -1865,7 +1865,7 @@
 <polygon points="105.11,795.92 94.93,792.89 93.60,797.44 105.59,801.01" fill="#e5e1d7" stroke="#e5e1d7" stroke-width="0.309"/>
 <polygon points="885.36,642.16 887.83,652.50 892.43,651.37 889.53,639.20" fill="#ffffff" stroke="#ffffff" stroke-width="0.309"/>
 </g>
-<g font-family="Georgia, serif" font-style="italic" text-anchor="middle">
+<g font-style="italic" text-anchor="middle">
 <text x="557.20" y="359.42" font-size="6.071" fill="#3b3630">s1</text>
 <text x="582.17" y="383.00" font-size="6.071" fill="#3b3630">i12</text>
 <text x="626.79" y="380.73" font-size="6.071" fill="#3b3630">i13</text>

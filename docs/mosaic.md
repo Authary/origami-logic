@@ -1,5 +1,23 @@
 # The mosaic model
 
+![The mosaic of ~((a & d) | (b & e) | (c & f)): Sierpinski's triangle](../examples/mosaic_folded.svg)
+
+`--model mosaic` folds the **truth table of the formula as a picture, from one uncut strip** of paper with two
+colours. There is a square for each assignment, dark where the formula is true, white where it is false; the
+bars beside the grid show where each variable is true, and the square of the given inputs is framed. The picture
+depends only on the meaning of the formula: equivalent formulas over the same variables give the same mosaic. The one
+above, `~((a & d) | (b & e) | (c & f))`, is Sierpinski's triangle; the page offers other remarkable ones.
+
+```
+python -m origami_logic --model mosaic "(x | y) & (~x | z)" x=1 y=0 z=1 -o out
+```
+
+`out_steps.svg` shows [how to fold it](../examples/mosaic_steps.svg). `--set order=gray` arranges the squares as in
+a Karnaugh map. At most 8 variables. Like the branch, this is the designer's JavaScript unchanged, and it needs
+Node.js on the command line.
+
+## Where it comes from
+
 `--model mosaic` (`origami_logic/models/mosaic/`) is the "truth table mosaic" handoff (`mosaic-handoff.zip`): the
 truth table of a formula as a picture in two colours, the two sides of one uncut strip of paper.
 

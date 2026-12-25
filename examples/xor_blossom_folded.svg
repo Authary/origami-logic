@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000">
-<title>a ^ b</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" font-family="Georgia, serif">
+<title>a ^ b: a=1 b=0</title>
 <rect width="1000" height="1000" fill="#d3c6b0"/>
 <g opacity="0.2">
 <polygon points="601.33,116.91 608.49,157.30 629.23,167.28 620.80,119.72" fill="#3b3630"/>
@@ -191,7 +191,7 @@
 <polygon points="350.16,581.98 380.02,564.74 380.19,534.98 328.12,565.04" fill="#e9b341" stroke="#e9b341" stroke-width="0.690"/>
 <polygon points="595.02,581.98 565.16,564.74 539.30,579.49 591.37,609.55" fill="#d3a23b" stroke="#d3a23b" stroke-width="0.690"/>
 </g>
-<g font-family="Georgia, serif" font-style="italic" text-anchor="middle">
+<g font-style="italic" text-anchor="middle">
 <text x="732.76" y="215.63" font-size="33.117" fill="#3b3630">a</text>
 <text x="594.74" y="104.24" font-size="33.117" fill="#3b3630">¬b</text>
 <text x="351.06" y="55.70" font-size="33.117" fill="#3b3630">¬a</text>

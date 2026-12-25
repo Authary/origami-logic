@@ -1,6 +1,23 @@
 # The walled garden model
 
-`--model walled-garden` (`origami_logic/models/garden/`) is a port to Python of the "walled garden logic"
+![(x | y) & (~x | z) as a garden, with x true](../examples/garden_folded.svg)
+
+`--model walled-garden` folds the formula **in relief from one uncut rectangle**, after C. S. Peirce's existential
+graphs. Things side by side are joined by "and", a wall around something means "not", and the low
+beds are the variables. To read it, press the beds of the true variables flat; then, from the inside out,
+press flat every court that still holds something standing. **If the formula is true, nothing is left.**
+
+```
+python -m origami_logic --model walled-garden "(x | y) & (~x | z)" x=1 y=0 z=0 --set turn=60 -o out
+```
+
+`out_steps.svg` shows [how to fold the garden and how to read it](../examples/garden_steps.svg). `--set show=left`
+draws what is left in the end; `turn` and `tilt` move the viewer, and are sliders in the page. The paper
+alone decides nothing: every state can be folded, and the rules choose.
+
+## Where it comes from
+
+`--model walled-garden` (`origami_logic/models/walled_garden/`) is a port to Python of the "walled garden logic"
 handoff (`garden-handoff.zip`: guide, reference code in JavaScript, test vectors). A formula becomes a plan
 of nested courts, folded in relief from one uncut rectangle, after C. S. Peirce's existential graphs.
 
@@ -57,7 +74,7 @@ At most 70 enclosures. The FOLD file has the folded state in 3D and its fold ang
 
 ## How the port was checked
 
-`tests/test_garden.py` reproduces the reference vectors (`tests/garden/vectors.json`) and ports the
+`tests/test_walled_garden.py` reproduces the reference vectors (`tests/walled_garden/vectors.json`) and ports the
 handoff's geometric checker: facets keep their shape, meet without tears and fill the rectangle, and
 sections of the folded sheet by planes show no layer crossing another. It runs on every wall alone, all
 together, and the states met when reading random formulas. During the port, the FOLD files, readings and
