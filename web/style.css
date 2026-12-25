@@ -1,0 +1,83 @@
+:root { --paper:#f7f2e8; --card:#fffdf8; --ink:#3b3630; --soft:#8a8174; --line:#ddd3c0;
+        --blue:#26547c; --red:#b84528; --gold:#c9962b; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 Georgia,"Times New Roman",serif;
+       display:grid; grid-template-columns:minmax(290px,370px) 1fr; min-height:100vh; }
+aside { padding:28px 26px; border-right:1px solid var(--line); }
+h1 { font-weight:normal; font-size:30px; margin:0 0 2px; }
+.sub { color:var(--soft); margin:0 0 22px; font-style:italic; }
+label, legend { display:block; font-size:14px; color:var(--soft); margin:16px 0 5px; padding:0; }
+textarea, select { width:100%; font:15px/1.45 ui-monospace,Menlo,Consolas,monospace; color:inherit;
+       background:var(--card); border:1px solid var(--line); border-radius:6px; padding:9px 10px; }
+select { font-family:inherit; }
+textarea { resize:vertical; min-height:84px; }
+button, .file { font:15px Georgia,serif; color:var(--ink); background:var(--card); border:1px solid var(--line);
+       border-radius:6px; padding:7px 13px; cursor:pointer; display:inline-block; margin:0; }
+button:hover:enabled, .file:hover { border-color:var(--blue); }
+button:disabled { opacity:.45; cursor:default; }
+button.main { background:var(--blue); border-color:var(--blue); color:#fff; }
+:focus-visible, .file:focus-within { outline:2px solid var(--gold); outline-offset:2px; }
+.file input { position:absolute; opacity:0; width:1px; height:1px; }
+.row { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+fieldset { border:0; padding:0; margin:16px 0 0; }
+legend { margin-top:0; }
+.inputs button { border-radius:20px; padding:4px 13px; }
+.inputs button[aria-pressed=true] { background:var(--gold); border-color:var(--gold); color:#2a2113; }
+#examples button, #more button { font-size:13px; padding:4px 9px; }
+#status { min-height:1.5em; margin:18px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+#status.error { color:var(--red); font:14px/1.45 ui-monospace,Menlo,Consolas,monospace; }
+#notes { color:var(--soft); font-size:14px; padding-left:18px; overflow-wrap:anywhere; }
+main { display:flex; align-items:center; justify-content:center; padding:24px; height:100vh; position:sticky; top:0; min-width:0; }
+#drawing { width:100%; height:100%; transition:opacity .2s; }
+#drawing.busy { opacity:.35; }
+#drawing svg { width:100%; height:100%; display:block; }
+/* drawings with a natural size: scrolled when there is no room for them */
+#drawing.scroll { overflow:auto; display:flex; }
+#drawing.scroll svg { flex:none; margin:auto; min-width:var(--least-w); min-height:var(--least-h); }
+#drawing.scroll.sheet svg { height:auto; min-height:0; }
+.setting { display:flex; align-items:center; gap:10px; margin-top:10px; font-size:14px; color:var(--soft); }
+.setting span { flex:none; min-width:90px; }
+.setting input { flex:1; min-width:0; accent-color:var(--blue); }
+.setting output { flex:none; width:44px; text-align:right; color:var(--ink); }
+#space { width:100%; height:100%; display:flex; flex-direction:column; }
+#view { flex:1; min-height:0; position:relative; background:#ddd2bf; border-radius:4px; overflow:hidden; }
+#view canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; }
+#view canvas + canvas { pointer-events:none; }
+.sliders { display:flex; flex-wrap:wrap; gap:4px 26px; padding-top:10px; align-items:center; }
+.sliders label { display:flex; align-items:center; gap:9px; margin:0; }
+.sliders input { width:130px; accent-color:var(--blue); }
+.sliders small { color:var(--soft); }
+.about { display:flex; align-items:baseline; gap:12px; margin:8px 0 0; font-size:14px; color:var(--soft); }
+.about span { flex:1; font-style:italic; }
+.about button { flex:none; font-size:14px; padding:4px 11px; }
+#help { border-left:1px solid var(--line); background:var(--card); height:100vh; position:sticky; top:0; overflow:auto;
+        padding:26px 26px 40px; overflow-wrap:anywhere; }
+body.helping { grid-template-columns:minmax(290px,340px) 1fr minmax(340px,430px); }
+#help header { display:flex; align-items:start; gap:12px; }
+#help h2 { font-weight:normal; font-size:25px; line-height:1.25; margin:0; flex:1; }
+#help h2:focus { outline:none; }
+#help h3 { font-weight:normal; font-size:18px; color:var(--blue); margin:24px 0 6px; }
+#help h4 { font-weight:bold; font-size:16px; margin:0 0 6px; }
+#help p { margin:0 0 10px; }
+#help .tagline { color:var(--soft); font-style:italic; margin:2px 0 12px; }
+#help ul, #help ol { margin:0; padding-left:20px; }
+#help li { margin-bottom:6px; }
+#help table { border-collapse:collapse; width:100%; font-size:14px; line-height:1.4; margin:4px 0 12px; overflow-wrap:normal; }
+#help th, #help td { text-align:left; vertical-align:top; padding:6px 8px 6px 0; border-bottom:1px solid var(--line); font-weight:normal; }
+#help thead th { color:var(--soft); }
+#help figure { margin:14px 0; }
+#help figure img { display:block; max-width:100%; max-height:300px; margin:auto; border-radius:4px; }
+#help figure .wait { height:200px; border-radius:4px; background:var(--paper); }
+#help figcaption { font-size:14px; color:var(--soft); text-align:center; margin-top:6px; }
+#help details { border-top:1px solid var(--line); padding:10px 0; }
+#help details:first-of-type { margin-top:28px; }
+#help summary { cursor:pointer; color:var(--blue); }
+#help details > :nth-child(2) { margin-top:10px; }
+#help dt { font-weight:bold; font-size:15px; } #help dd { margin:0 0 8px; }
+@media (max-width:1180px) { body.helping { grid-template-columns:minmax(290px,370px) 1fr; }
+  #help { position:fixed; right:0; top:0; bottom:0; height:auto; width:min(430px,100vw); z-index:2; box-shadow:0 0 24px #0003; } }
+@media (max-width:760px) { body { display:block; } aside { border:0; } main { height:100vw; position:static; } }
+@media print { #drawing.scroll { display:block !important; overflow:visible; } #drawing.scroll svg { min-width:0; min-height:0; height:100% !important; }
+  #space, #help { display:none !important; } #drawing { display:block !important; } aside { display:none; } body { display:block; background:none; } main { height:96vh; padding:0; }
+  * { print-color-adjust:exact; -webkit-print-color-adjust:exact; } }
