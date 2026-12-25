@@ -6,7 +6,8 @@ import { View3D, supported } from "./view3d.js";
 
 const EXAMPLES = ["a ^ b", "(a & b) | (b & c) | (a & c)", "a <-> (b <-> c)", "((a -> b) -> a) & (c | ~d)"];
 let env = {}, names = {}, pattern = null, folded = null, latest = 0;
-let shows = "folded";           // or "pattern", or "steps"
+let shows = "folded";           // the creases for the inputs; or "pattern", "steps" or "paper"
+let paper = null;               // the folded paper, once asked for
 let steps = null, whole = false;  // the folding steps, once asked for; are all of them wanted
 let models = {}, chosen = {};   // what Python says of each model; the settings the user has touched
 const FIRST = 24;               // steps shown at first
@@ -36,18 +37,20 @@ function draw() {
   if (chosen && (chosen.left < frame.left || chosen.right > frame.right))
     $("drawing").scrollLeft += (chosen.left + chosen.right - frame.left - frame.right) / 2;
   $("in3d").textContent = open ? "Show the drawing" : "Show in 3D";
-  $("flat").textContent = shows === "pattern" ? "Show the folded state" : "Show the crease pattern";
+  $("flat").textContent = shows === "pattern" ? (model().paper ? "Show the creases for these inputs" : "Show the folded state")
+    : model().paper ? "Show the creases for all inputs" : "Show the crease pattern";
+  $("creases").setAttribute("aria-pressed", shows !== "paper"); $("paper").setAttribute("aria-pressed", shows === "paper");
   $("steps").textContent = shows === "steps" ? "Show the folded state" : "Show the folding steps";
   $("all").hidden = !(shows === "steps" && steps && !whole && steps.count > FIRST);
   if (!$("all").hidden) $("all").textContent = `Show more of the ${steps.count} steps`;
-  for (const b of ["flat", "steps", "svg", "pdf", "fold", "simulate"]) $(b).disabled = !folded;
+  for (const b of ["flat", "steps", "svg", "pdf", "fold", "simulate", "creases", "paper"]) $(b).disabled = !folded;
   $("in3d").disabled = !folded;
   $("notes").replaceChildren(...[...pattern.notes, ...(folded?.notes ?? [])].map(t =>
     el("li", { textContent: t })));
 }
 
 const model = () => models[$("model").value] ?? {};
-const shown = () => !folded || shows === "pattern" ? pattern : shows === "steps" && steps ? steps : folded;
+const shown = () => !folded || shows === "pattern" ? pattern : shows === "steps" && steps ? steps : shows === "paper" && paper ? paper : folded;
 
 /** Go to a view, asking Python for the folding steps if they are wanted. */
 async function show(view, me = latest) {
@@ -58,6 +61,13 @@ async function show(view, me = latest) {
     if (me !== latest) return;
     if (r.error) return fail(r.error);
     steps = r;
+  }
+  if (view === "paper" && !paper) {
+    $("drawing").classList.add("busy");
+    const r = await ask("paper");
+    if (me !== latest) return;
+    if (r.error) return fail(r.error);
+    paper = r;
   }
   draw();
   if (space()) load3d(me);
@@ -75,7 +85,7 @@ function buildSettings() {
     if (s.choices.length) {
       input = el("select");
       input.append(...s.choices.map(([v, text]) => new Option(text, v)));
-      input.onchange = () => { chosen[s.name] = input.value; if (s.view) return adjust(); forgetAutomatic(); compile(); };
+      input.onchange = () => { chosen[s.name] = input.value; if (s.paper) shows = "paper"; if (s.view) return adjust(); forgetAutomatic(); compile(); };
     } else {
       input = el("input", { type: "range", min: s.low, max: s.high });
       input.oninput = () => { value.textContent = input.value + s.unit; if (s.view) { chosen[s.name] = Number(input.value); adjust(); } };
@@ -100,8 +110,8 @@ async function adjust() {
     if (!folded) break;
     if (me !== latest) { again = true; continue; }  // another folding came in between
     if (r.error) { fail(r.error); break; }
-    folded.svg = r.svg; steps = null;
-    if (shows === "steps") await show("steps"); else draw();
+    folded.svg = r.svg; steps = paper = null;
+    await show(shows);
   } while (again);
   adjusting = false;
 }
@@ -128,9 +138,10 @@ async function compile() {
   const me = ++latest;
   say("Folding… (large formulas can take a minute)"); $("drawing").classList.add("busy");
   $("steps").hidden = !model().steps; $("all").hidden = true;
-  if (shows === "steps" && !model().steps) shows = "folded";
+  if (shows === "steps" && !model().steps || shows === "paper" && !model().paper) shows = "folded";
+  $("views").hidden = !model().paper;
   whole = false;
-  for (const b of ["flat", "steps", "svg", "pdf", "fold", "simulate", "in3d"]) $(b).disabled = true;
+  for (const b of ["flat", "steps", "svg", "pdf", "fold", "simulate", "in3d", "creases", "paper"]) $(b).disabled = true;
   $("in3d").hidden = !has3d();
   $("inputs").replaceChildren();
   const r = await python("compile", $("formula").value, $("model").value, JSON.stringify(chosen));
@@ -159,7 +170,7 @@ async function refold() {
   const r = await ask("fold");
   if (me !== latest) return;
   if (r.error) return fail(r.error);
-  folded = r; steps = null;
+  folded = r; steps = paper = null;
   if (r.ok) say(`The paper says ${r.output ? "true" : "false"}.`);
   else fail("The folding does not give the formula's value: please report this.");
   show(shows, me);
@@ -177,6 +188,8 @@ $("model").onchange = () => { buildSettings(); compile(); help(model()); };
 prepareHelp(model, fail);
 onFailure(why => fail("The program could not start: " + why));
 $("flat").onclick = () => show(shows === "pattern" ? "folded" : "pattern");
+$("creases").onclick = () => show("folded");
+$("paper").onclick = () => show("paper");
 $("steps").onclick = () => show(shows === "steps" ? "folded" : "steps");
 $("all").onclick = () => { whole = true; steps = null; show("steps"); };
 $("in3d").onclick = () => { in3d = !space(); if (in3d) shows = "folded"; draw(); if (in3d) load3d(latest); };

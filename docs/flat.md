@@ -11,6 +11,7 @@ Turing complete* (arXiv:2309.07932).
 | `solver.py` | SAT model: which optional creases are active, given input wire values |
 | `layout.py` | places the gadgets and routes the wires |
 | `circuit.py` | from the formula to the pattern and its foldings |
+| `folded.py` | wires and labels of the drawing of the folded paper |
 | `draw.py` | drawing styles, SVG, and the creases for the FOLD file |
 
 ## From formula to pattern
@@ -54,6 +55,13 @@ so that `a ∧ b` and `b ∧ a` are shared, and negated variables grouped under 
 NOR/NAND (`¬a ∧ ¬b ∧ ¬c` costs 2 gates, not 5). This rarely loses a sharing the
 formula as written had, so both versions are laid out and the one with fewer gates,
 then fewer creases, is kept. `--no-simplify` compiles the formula as written.
+
+## The folded paper
+
+"Folded paper" on the page, and `PREFIX_paper.svg` on the command line, show the sheet once folded, like tracing paper held
+up to the light: the more layers, the darker. The model does not establish which layer lies on top, so the drawing does not
+say. With `--set colours=values`, the wires are orange if they carry true and violet if they carry false, in the direction
+in which the value travels; it changes at every twist, which negates. Wires that end at the edge without being used are pale.
 
 ## Drawing styles
 

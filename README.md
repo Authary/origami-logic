@@ -15,7 +15,7 @@ python -m origami_logic "a ^ b" --check-all      # fold every input combination
 
 This writes `out_pattern.svg` (the crease pattern), `out_folded.svg` (the folding for the given
 inputs), `out_folded.fold` (FOLD format, for Origami Simulator / Flat-Folder) and, for some models,
-`out_steps.svg` (how to fold it, step by step). `python -m origami_logic --help` lists the models and
+`out_paper.svg` (the paper once folded) and `out_steps.svg` (how to fold it, step by step). `python -m origami_logic --help` lists the models and
 their settings. Add `--pdf` to
 also get vector PDFs of both drawings (needs `pip install cairosvg`).
 

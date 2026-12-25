@@ -21,8 +21,9 @@ from ...errors import ConstantFormula, LayoutError
 from ...logic.formula import Const
 from ...logic.simplify import simplify
 from ...output.fold import FoldedSheet, flat_angles
+from ...output.paper import Band, Label, nothing, opaque
 from ...output.svg import SERIF, document
-from ..base import SIMPLIFY, FoldingModel, Pattern, versions
+from ..base import COLOURS, SIMPLIFY, FoldingModel, Pattern, versions
 from .geometry import S, Sheet, weave
 from .layers import Layers
 from .logic import Weaving
@@ -47,7 +48,7 @@ class LoomPattern(Pattern):
 class LoomModel(FoldingModel):
     name = "loom"
     description = "Loom: woven threads, folds flat only when true"
-    settings = (SIMPLIFY,)
+    settings = (SIMPLIFY, COLOURS)
     output_name = "folds flat"
     forced_text = "decided by the crease pattern alone: every crease is folded, none is prescribed"
 
@@ -136,6 +137,19 @@ class LoomModel(FoldingModel):
             out.orders.append([top, under, 1 if L.up[under] else -1])
         return out
 
+    def to_paper(self, p: LoomPattern, env) -> str:
+        if self.state(p, env) is None:
+            return nothing(p.title(env), ["No folded paper to show: the formula is false for these inputs,",
+                                          "and this sheet then cannot be folded flat."])
+        s = self.sheet(p, env)
+        labels = []
+        for i, name in enumerate(p.variables + ["r"]):
+            ends = [complex(*s.folded[v]) for k in p.sheet.ports[f"W{i}"] for v in s.edges[k]]
+            value = name != "r" and bool(env[name])
+            labels.append(Label(f"{name} = {int(value)}", sum(ends) / len(ends), "left", value))
+        return opaque(s, p.title(env), labels,
+                      _threads(p.sheet, s) if p.settings["colours"] == "values" else None)
+
     def figure(self, formula, assignment=None, state=None) -> str:
         return self.to_svg(self.compile(formula), assignment, width=400.0)  # small, with large letters
 
@@ -193,6 +207,23 @@ class LoomModel(FoldingModel):
                        f'font-size="{min(size, width / 30):.2f}" text-anchor="middle">'
                        "no flat folding: the formula is false for these inputs</text>")
         return document(width, height, out, title, PAGE, SERIF)
+
+
+def _threads(sheet: Sheet, s: FoldedSheet) -> list[Band]:
+    """The faces inside the pleats. A thread says 1 if its crease on the left is a mountain, rows
+    being read eastwards and columns southwards: tied threads then have the same value."""
+    marks = {frozenset(e): mark for e, mark in zip(s.edges, s.marks)}
+    z = [complex(*p) for p in s.points]
+    bands = []
+    for n, face in enumerate(s.faces):
+        if frozenset(face) not in sheet.strips:
+            continue
+        sides = sorted(zip(face, face[1:] + face[:1]), key=lambda e: -abs(z[e[1]] - z[e[0]]))[:2]
+        d = z[sides[0][1]] - z[sides[0][0]]
+        row = abs(d.real) > abs(d.imag) - 1e-6
+        left = max(sides, key=lambda e: (z[e[0]] + z[e[1]]).imag if row else (z[e[0]] + z[e[1]]).real)
+        bands.append(Band(n, marks[frozenset(left)] == "M"))
+    return bands
 
 
 def _glyph(x, y, r, bit, xy, k) -> str:

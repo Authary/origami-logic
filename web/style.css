@@ -28,8 +28,11 @@ legend { margin-top:0; }
 #status { min-height:1.5em; margin:18px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
 #status.error { color:var(--red); font:14px/1.45 ui-monospace,Menlo,Consolas,monospace; }
 #notes { color:var(--soft); font-size:14px; padding-left:18px; overflow-wrap:anywhere; }
-main { display:flex; align-items:center; justify-content:center; padding:24px; height:100vh; position:sticky; top:0; min-width:0; }
-#drawing { width:100%; height:100%; transition:opacity .2s; }
+main { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; height:100vh; position:sticky; top:0; min-width:0; }
+#drawing { width:100%; flex:1; min-height:0; transition:opacity .2s; }
+#views { display:flex; margin-bottom:14px; }
+#views button { border-radius:0; } #views button:first-child { border-radius:6px 0 0 6px; border-right:0; } #views button:last-child { border-radius:0 6px 6px 0; }
+#views button[aria-pressed=true] { background:var(--blue); border-color:var(--blue); color:#fff; }
 #drawing.busy { opacity:.35; }
 #drawing svg { width:100%; height:100%; display:block; }
 /* drawings with a natural size: scrolled when there is no room for them */
@@ -40,7 +43,7 @@ main { display:flex; align-items:center; justify-content:center; padding:24px; h
 .setting span { flex:none; min-width:90px; }
 .setting input { flex:1; min-width:0; accent-color:var(--blue); }
 .setting output { flex:none; width:44px; text-align:right; color:var(--ink); }
-#space { width:100%; height:100%; display:flex; flex-direction:column; }
+#space { width:100%; flex:1; min-height:0; display:flex; flex-direction:column; }
 #view { flex:1; min-height:0; position:relative; background:#ddd2bf; border-radius:4px; overflow:hidden; }
 #view canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; }
 #view canvas + canvas { pointer-events:none; }
@@ -79,5 +82,5 @@ body.helping { grid-template-columns:minmax(290px,340px) 1fr minmax(340px,430px)
   #help { position:fixed; right:0; top:0; bottom:0; height:auto; width:min(430px,100vw); z-index:2; box-shadow:0 0 24px #0003; } }
 @media (max-width:760px) { body { display:block; } aside { border:0; } main { height:100vw; position:static; } }
 @media print { #drawing.scroll { display:block !important; overflow:visible; } #drawing.scroll svg { min-width:0; min-height:0; height:100% !important; }
-  #space, #help { display:none !important; } #drawing { display:block !important; } aside { display:none; } body { display:block; background:none; } main { height:96vh; padding:0; }
+  #space, #help, #views { display:none !important; } #drawing { display:block !important; } aside { display:none; } body { display:block; background:none; } main { display:block; height:96vh; padding:0; } #drawing { height:100%; }
   * { print-color-adjust:exact; -webkit-print-color-adjust:exact; } }

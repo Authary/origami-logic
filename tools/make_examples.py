@@ -17,7 +17,7 @@ from origami_logic.output.pdf import svg_to_pdf  # noqa: E402
 OUT = ROOT / "examples"
 SMALL = "(x | y) & (~x | z)"
 ALL = "pattern folded"
-FILES = "pattern folded pdf fold"
+FILES = "pattern folded paper pdf fold"
 # name: (model, formula or context, inputs that are true, files, settings)
 EXAMPLES = {
     "example": ("flat", "(a & b) | ~c", "a c", FILES, {}),
@@ -37,7 +37,7 @@ EXAMPLES = {
     "leaf_blossom": ("blossom", "leaf.cxt", "s1 i12 i13", ALL, {}),
     "quadrilaterals_blossom": ("blossom", "quadrilaterals.cxt",
                                "rectangle parallelogram right_angle equal_diagonals", ALL, {}),
-    "implication_loom": ("loom", "(a -> b) & ~c", "a b", ALL, {}),
+    "implication_loom": ("loom", "(a -> b) & ~c", "a b", "pattern folded paper", {"colours": "values"}),
     "curtain": ("curtain", SMALL, "x z", "folded", {}),
     "ribbon": ("ribbon", SMALL, "x z", "steps", {}),
     "garden": ("walled-garden", SMALL, "x", "folded steps", {}),
@@ -62,7 +62,7 @@ def make(name: str) -> str:
     assert set(true.split()) <= set(p.variables) and model.read(p, env).ok
     prefix = str(OUT / name.replace("_small", ""))
     drawings = {"pattern": lambda: model.to_svg(p), "folded": lambda: model.to_svg(p, env),
-                "steps": lambda: model.to_steps(p, env)[0]}
+                "paper": lambda: model.to_paper(p, env), "steps": lambda: model.to_steps(p, env)[0]}
     for kind, draw in drawings.items():
         if kind in files.split():
             svg = draw()

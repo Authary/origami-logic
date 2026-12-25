@@ -60,6 +60,7 @@ class Setting:
     high: float = 0
     unit: str = ""
     view: bool = False  # it only changes the drawing of the folding: pattern.settings can be updated afterwards
+    paper: bool = False  # it only concerns the drawing of the folded paper
 
     def read(self, value):
         """The value given as text or number, checked."""
@@ -79,6 +80,11 @@ class Setting:
 # For the models with a choice of circuits. A model with a setting "form" has the value "written".
 SIMPLIFY = Setting("form", "Formula", default="simplified", choices=(
     ("simplified", "Simplified first"), ("written", "As written")))
+
+
+# For the models that draw their folded paper.
+COLOURS = Setting("colours", "Folded paper", default="none", view=True, paper=True, choices=(
+    ("none", "Paper only"), ("values", "Coloured: orange true, violet false")))
 
 
 def versions(p: Pattern) -> list[Expr]:
@@ -146,6 +152,10 @@ class FoldingModel(ABC):
     def to_steps(self, pattern, env, limit: int | None = None) -> tuple[str, int] | None:
         """How to fold it, step by step: a drawing of the first `limit` steps (None: all, or as
         many as a sheet can hold), and the number of steps there are. None for a model without step-by-step diagrams."""
+        return None
+
+    def to_paper(self, pattern, env) -> str | None:
+        """Drawing of the folded paper seen from above, or None for a model without one."""
         return None
 
     def figure(self, formula: str, assignment: dict | None = None, state: str | None = None) -> str:

@@ -14,7 +14,7 @@
    and `to_svg(pattern, env)` for the drawing. The base class does the rest: parsing, checking the inputs and settings,
    comparing with the formula.
 3. If they make sense for the model: `settings` (controls in the page, `--set` on the command line), `to_steps` (folding
-   steps), `scene` (3D view, for models that are not flat), `folding_notes`, `verify`, `examples`.
+   steps), `to_paper` (the folded paper, with `output/paper.py`), `scene` (3D view, for models that are not flat), `folding_notes`, `verify`, `examples`.
 4. To explain it in the page, add it to `models` in `origami_logic/help.json`: a button then appears. The pictures are
    drawn by the method `figure`.
 5. Write a page in this folder, and tests for what is particular to the model. `tests/test_models.py` and

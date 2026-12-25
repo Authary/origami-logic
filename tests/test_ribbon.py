@@ -151,7 +151,7 @@ def test_page_settings():
     assert info["ribbon"]["steps"] and not info["flat"]["steps"]
     r = json.loads(web.compile("x & y", "ribbon", '{"form": "reduced", "slant": 30}'))
     assert r["settings"] == {"form": "reduced", "slant": 30, "width": 100}
-    assert [s["name"] for s in info["flat"]["settings"]] == ["form", "style", "junk", "page"]
+    assert [s["name"] for s in info["flat"]["settings"]] == ["form", "style", "colours", "junk", "page"]
     assert json.loads(web.compile("x", "flat"))["settings"]["style"] == "default"
     assert "must be one of" in json.loads(web.compile("x", "flat", '{"style": "x"}'))["error"]
 

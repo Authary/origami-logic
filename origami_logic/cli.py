@@ -180,6 +180,9 @@ def main(argv=None) -> int:
               f"(formula: {r.expected}); "
               f"{model.forced_text if r.forced else 'NOT forced'}")
         _write(args, "_folded", model.to_svg(pattern, env), "the folding for these inputs")
+        paper = model.to_paper(pattern, env)
+        if paper:
+            _write(args, "_paper", paper, "the folded paper")
         steps = model.to_steps(pattern, env)
         if steps:
             _write(args, "_steps", steps[0], f"how to fold it, in {steps[1]} steps")

@@ -196,10 +196,12 @@ class Signal:
     from gadget centre to gadget centre, or to the paper edge), the
     gadget its value comes from ("NOR", "NAND", "OR", "AND", or "input" for a value
     that comes from an input wire, through twists only) and whether it is junk
-    (it ends at the paper edge without reaching a gate)."""
+    (it ends at the paper edge without reaching a gate). The value travels along the
+    pieces, or `backwards`."""
     pieces: list[tuple[complex, complex]]
     source: str | None
     junk: bool
+    backwards: bool = False
 
 
 @dataclass
@@ -351,7 +353,8 @@ def trace_signals(wires: list[Wire], gadgets: list[Placed], inputs: list[Port],
                     r2 in useful for r2 in touching[id(g)] if upstream.get(r2) is g):
                 useful.add(r)
                 changed = True
-    return [Signal([(w.start, w.end) for w in ws], source.get(r), r not in useful)
+    return [Signal([(w.start, w.end) for w in ws], source.get(r), r not in useful,
+                   r in upstream and upstream[r] is not ends[r][0])
             for r, ws in routes.items()]
 
 

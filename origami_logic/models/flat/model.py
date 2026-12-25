@@ -6,9 +6,11 @@ from dataclasses import dataclass, field, replace
 
 from ...logic.formula import to_text
 from ...output.fold import FoldedSheet
-from ..base import SIMPLIFY, FoldingModel, Pattern, Setting
+from ...output.paper import translucent
+from ..base import COLOURS, SIMPLIFY, FoldingModel, Pattern, Setting
 from .circuit import FoldResult, OrigamiCircuit
 from .draw import PAGES, STYLES, Style, SvgRenderer, fit_to_page, sheet
+from .folded import folded_labels, folded_wires
 
 
 @dataclass
@@ -36,6 +38,7 @@ class FlatModel(FoldingModel):
         SIMPLIFY,
         Setting("style", "Drawing style", default="default", choices=tuple(
             (s.name, f"{s.name}: {s.description}") for s in STYLES.values())),
+        COLOURS,
         Setting("junk", "Junk wires", default="shown", choices=(
             ("shown", "Shown"), ("hidden", "Hidden (prettier, but no longer foldable)"))),
         Setting("page", "Printed page", default="none", choices=(
@@ -67,6 +70,12 @@ class FlatModel(FoldingModel):
 
     def to_svg(self, p: FlatPattern, env=None) -> str:
         return p.circuit.svg(None if env is None else p.fold(env), env, style=p.style)
+
+    def to_paper(self, p: FlatPattern, env) -> str:
+        r = p.fold(env)
+        s = self.sheet(p, env)
+        return translucent(s, p.title(env), folded_labels(p.circuit.layout, r.output, p.values(env), s),
+                           folded_wires(p.circuit.layout, s) if p.settings["colours"] == "values" else None)
 
     def sheet(self, p: FlatPattern, env=None) -> FoldedSheet:
         c = p.circuit

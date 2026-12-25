@@ -88,5 +88,36 @@ def find_faces(points, edges) -> list[list[int]]:
     return faces
 
 
+def fold_flat(points, faces) -> list[list[float]]:
+    """Where the points go when every edge between two faces is folded flat. The largest face stays in place."""
+    z = [complex(*p) for p in points]
+    beside = {}
+    for n, face in enumerate(faces):
+        for u, v in zip(face, face[1:] + face[:1]):
+            beside.setdefault(frozenset((u, v)), []).append(n)
+    root = max(range(len(faces)), key=lambda n: _area([points[v] for v in faces[n]]))
+    place, todo = {root: (1, 0, False)}, [root]  # turn, shift, is it face down
+    out = [None] * len(z)
+
+    def put(n, v):
+        turn, shift, down = place[n]
+        return turn * (z[v].conjugate() if down else z[v]) + shift
+
+    while todo:
+        n = todo.pop()
+        face = faces[n]
+        for v in face:
+            out[v] = put(n, v)
+        for u, v in zip(face, face[1:] + face[:1]):
+            for m in beside[frozenset((u, v))]:
+                if m not in place:
+                    down = not place[n][2]
+                    p, q = (z[u].conjugate(), z[v].conjugate()) if down else (z[u], z[v])
+                    turn = (out[v] - out[u]) / (q - p)
+                    place[m] = (turn, out[u] - turn * p, down)
+                    todo.append(m)
+    return [[q.real, q.imag] for q in out]
+
+
 def _area(points) -> float:
     return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(points, [*points[1:], points[0]]))

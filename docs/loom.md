@@ -25,6 +25,11 @@ sheet** (taco-taco, taco-tortilla and transitivity) for every input. Sheets get 
 hundred to several thousand faces, up to 3000 tiles); a sheet of 7000 faces takes about 10 s,
 more in the page. Folding real paper of this size is impractical: this is exact geometry.
 
+"Folded paper" on the page, and `PREFIX_paper.svg` on the command line, show the folded sheet from the front, with a shadow
+where a layer ends over another. The shadow of a pleat falls on the side of the lower scale. With `--set colours=values`,
+the hidden part of each pleat is orange for 1 and violet for 0, rows being read eastwards and columns southwards. When the
+formula is false there is no folded sheet, and the drawing says so.
+
 ## Where it comes from
 
 `--model loom` (`origami_logic/models/loom/`) is a port of the "origami loom" handoff

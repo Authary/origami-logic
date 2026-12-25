@@ -40,7 +40,8 @@ def _describe(m: FoldingModel) -> dict:
     return {"name": m.name, "description": m.description, "tagline": help_texts.tagline(m.name),
             "examples": m.examples, "settings": [asdict(s) for s in m.settings], "scroll": m.scroll,
             "scene": type(m).scene is not FoldingModel.scene,
-            "steps": type(m).to_steps is not FoldingModel.to_steps}
+            "steps": type(m).to_steps is not FoldingModel.to_steps,
+            "paper": type(m).to_paper is not FoldingModel.to_paper}
 
 
 @_api
@@ -109,6 +110,12 @@ def steps(model, pattern, env, limit: int):
     """The folding steps, asked for only when they are shown; limit 0: all of them."""
     svg, count = model.to_steps(pattern, env, limit or None)
     return {"svg": svg, "count": count}
+
+
+@_folding
+def paper(model, pattern, env):
+    """The folded paper; asked for only when it is shown."""
+    return {"svg": model.to_paper(pattern, env)}
 
 
 @_folding

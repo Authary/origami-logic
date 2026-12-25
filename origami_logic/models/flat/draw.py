@@ -20,7 +20,7 @@ from typing import Callable
 from xml.sax.saxutils import escape
 
 from ...output import colours
-from ...output.fold import FoldedSheet, find_faces, flat_angles
+from ...output.fold import FoldedSheet, find_faces, flat_angles, fold_flat
 from .geometry import ConvexPaper
 from .pattern import MOUNTAIN, VALLEY, Arrangement, Port
 
@@ -515,7 +515,10 @@ def sheet(arr: Arrangement, paper: ConvexPaper, state: list[int] | None = None) 
             edges.append([ends[p], ends[q]])
             marks.append("B")
     verts, edges, marks = _join(verts, edges, marks)
-    return FoldedSheet(verts, edges, marks, find_faces(verts, edges), None if state is None else flat_angles(marks))
+    faces = find_faces(verts, edges)
+    if state is None:
+        return FoldedSheet(verts, edges, marks, faces)
+    return FoldedSheet(verts, edges, marks, faces, flat_angles(marks), fold_flat(verts, faces))
 
 
 def _join(verts, edges, marks):
