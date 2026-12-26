@@ -12,15 +12,15 @@ from .base import FoldingModel
 # name -> (module, class)
 MODELS = {
     "flat": ("flat.model", "FlatModel"),
-    "rigid-pleat": ("pleats.rigid", "RigidPleatModel"),
-    "twist": ("pleats.twist", "TwistModel"),
-    "blossom": ("blossom.model", "BlossomModel"),
     "loom": ("loom.model", "LoomModel"),
     "ribbon": ("ribbon.model", "RibbonModel"),
     "curtain": ("ribbon.model", "CurtainModel"),
+    "mosaic": ("mosaic.model", "MosaicModel"),
     "walled-garden": ("walled_garden.model", "GardenModel"),
     "branch": ("branch.model", "BranchModel"),
-    "mosaic": ("mosaic.model", "MosaicModel"),
+    "rigid-pleat": ("pleats.rigid", "RigidPleatModel"),
+    "twist": ("pleats.twist", "TwistModel"),
+    "blossom": ("blossom.model", "BlossomModel"),
 }
 
 

@@ -64,15 +64,15 @@ to copy to any web host.
 | | | the formula is true if | the paper |
 |---|---|---|---|
 | [`flat`](docs/flat.md) | a circuit of pleats, with proven gadgets | the output pleat lies on its "true" side | decides |
-| [`rigid-pleat`](docs/rigid-pleat.md) | rings of pleats, with rigid panels | the output pleat steps up | decides, if the inputs are folded alike |
-| [`twist`](docs/twist.md) | a mandala: copies of a circuit round a twist | its middle goes up | decides, if the inputs are folded alike |
-| [`blossom`](docs/blossom.md) | a branch in flower, with creases as signals | its centre pops | decides in exact geometry; real paper may get stuck |
 | [`loom`](docs/loom.md) | threads woven on one rectangle | the sheet folds flat at all | decides |
 | [`ribbon`](docs/ribbon.md) | one strip, folded by a single move | its end lands on T | decides, if the inputs are folded alike |
 | [`curtain`](docs/ribbon.md) | the whole truth table on one strip | the ribbon of the inputs lands on T | shows every case at once |
+| [`mosaic`](docs/mosaic.md) | the truth table as a picture (needs Node.js) | the square of the inputs is dark | shows every case at once |
 | [`walled-garden`](docs/walled-garden.md) | courts and beds in relief, after Peirce | everything can be pressed flat | follows the rules of the reader |
 | [`branch`](docs/branch.md) | a branch with leaves (needs Node.js) | it stays open | follows the rules of the reader |
-| [`mosaic`](docs/mosaic.md) | the truth table as a picture (needs Node.js) | the square of the inputs is dark | shows every case at once |
+| [`rigid-pleat`](docs/rigid-pleat.md) | rings of pleats, with rigid panels | the output pleat steps up | decides, if the inputs are folded alike |
+| [`twist`](docs/twist.md) | a mandala: copies of a circuit round a twist | its middle goes up | decides, if the inputs are folded alike |
+| [`blossom`](docs/blossom.md) | a branch in flower, with creases as signals | its centre pops | decides in exact geometry; real paper may get stuck |
 
 ![The context of quadrilaterals as a twist mandala](examples/quadrilaterals_twist_folded.svg)
 

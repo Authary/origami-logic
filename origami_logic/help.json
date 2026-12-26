@@ -554,11 +554,6 @@
     ],
     "rows": [
       [
-        "Rigid folding",
-        "The value for one assignment, forced by the paper itself",
-        "always shows 1 at OUT"
-      ],
-      [
         "Loom",
         "Whether an assignment is allowed: the sheet folds flat, or it does not",
         "folds flat every time"
@@ -574,6 +569,11 @@
         "has every ribbon on T"
       ],
       [
+        "Mosaic",
+        "The meaning of the formula, as a picture",
+        "is completely dark"
+      ],
+      [
         "Garden",
         "How the formula is built, and a step-by-step simplification",
         "always leaves bare paper"
@@ -584,9 +584,9 @@
         "never closes completely"
       ],
       [
-        "Mosaic",
-        "The meaning of the formula, as a picture",
-        "is completely dark"
+        "Rigid folding",
+        "The value for one assignment, forced by the paper itself",
+        "always shows 1 at OUT"
       ]
     ]
   }

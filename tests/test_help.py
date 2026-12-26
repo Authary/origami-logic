@@ -25,7 +25,7 @@ def body(svg):
 
 
 def test_the_models_with_a_text():
-    assert EXPLAINED == ["rigid-pleat", "loom", "ribbon", "curtain", "walled-garden", "branch", "mosaic"]
+    assert EXPLAINED == ["loom", "ribbon", "curtain", "mosaic", "walled-garden", "branch", "rigid-pleat"]
     info = {m["name"]: m["tagline"] for m in json.loads(web.info())["models"]}
     assert [n for n, line in info.items() if line] == EXPLAINED
 
