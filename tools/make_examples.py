@@ -1,6 +1,6 @@
 """Draw the files of examples/ again: python3 tools/make_examples.py [name ...]
 
-To run after a change in the drawings. Needs cairosvg for the PDFs and Node.js for two models."""
+To run after a change in the drawings. Needs cairosvg for the PDFs and Node.js for three models."""
 
 import json
 import sys
@@ -38,6 +38,7 @@ EXAMPLES = {
     "quadrilaterals_blossom": ("blossom", "quadrilaterals.cxt",
                                "rectangle parallelogram right_angle equal_diagonals", ALL, {}),
     "implication_loom": ("loom", "(a -> b) & ~c", "a b", "pattern folded paper", {"colours": "values"}),
+    "tessellation": ("tessellation", SMALL, "x z", "folded paper steps", {}),
     "curtain": ("curtain", SMALL, "x z", "folded", {}),
     "ribbon": ("ribbon", SMALL, "x z", "steps", {}),
     "garden": ("walled-garden", SMALL, "x", "folded steps", {}),

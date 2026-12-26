@@ -13,6 +13,7 @@ from .base import FoldingModel
 MODELS = {
     "flat": ("flat.model", "FlatModel"),
     "loom": ("loom.model", "LoomModel"),
+    "tessellation": ("tessellation.model", "TessellationModel"),
     "ribbon": ("ribbon.model", "RibbonModel"),
     "curtain": ("ribbon.model", "CurtainModel"),
     "mosaic": ("mosaic.model", "MosaicModel"),

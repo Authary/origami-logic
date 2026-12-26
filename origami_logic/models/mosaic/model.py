@@ -7,7 +7,6 @@ interface of the models; the formulas are read here, and handed over as text."""
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -15,13 +14,12 @@ from ...errors import LayoutError
 from ...output.fold import FoldedSheet
 from ...output.svg import embed, frame, room_for_text, step_sheet, text, under, wrap
 from ..base import FoldingModel, Pattern, Setting
-from ..javascript import COLOURS, Module, sheet_of, source_text
+from ..javascript import COLOURS, Module, legend, sheet_of, short_names, source_text
 
 HERE = Path(__file__).parent
 GROUND, INK, PAGE = "#ef5a3c", "#1b1a2e", "#f1ece4"
 MAX_VARS = 8  # mosaic.js's own limit
 MAX_STEPS = 400  # on one sheet: beyond, it is too heavy for a browser
-SUBSCRIPT = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")
 _mosaic = Module(HERE / "mosaic.js", HERE / "bridge.js", "Mosaic")
 
 
@@ -33,14 +31,6 @@ class MosaicPattern(Pattern):
 
     def ask(self, function: str, *args):
         return _mosaic(function, self.source, self.settings["order"], *args)
-
-
-def _short_names(names: list[str]) -> dict[str, str]:
-    """What to write beside the grid, where there is room for one letter and an index. Both ways keep
-    the alphabetical order, hence the places of the squares."""
-    if all(re.fullmatch(r"[^\W\d][0-9]?", v) for v in names):
-        return {v: v.translate(SUBSCRIPT) for v in names}
-    return dict(zip(names, "αβγδεζηθ"))
 
 
 class MosaicModel(FoldingModel):
@@ -68,14 +58,14 @@ class MosaicModel(FoldingModel):
         if len(names) > MAX_VARS:
             raise LayoutError(f"this mosaic would need 2^{len(names)} squares, one for each assignment: "
                               f"the limit is {MAX_VARS} variables")
-        short = _short_names(names)
+        short = short_names(names)
         source = source_text(p.expr, short)
         facts = _mosaic("compile", source, p.settings["order"])
         return MosaicPattern(p.text, p.expr, names, p.settings, short, source, facts)
 
     @staticmethod
     def _legend(p: MosaicPattern) -> str:
-        return ", ".join(f"{s} = {v}" for v, s in p.names.items() if s != v.translate(SUBSCRIPT))
+        return legend(p.names)
 
     @staticmethod
     def _over(p: MosaicPattern) -> str:

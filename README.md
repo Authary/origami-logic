@@ -37,7 +37,7 @@ install: Python itself runs in your browser (Pyodide, loaded from the jsDelivr C
 formulas and contexts stay there. The exception is the button *Simulate in 3D*, which sends the
 folding to the page of [Origami Simulator](https://origamisimulator.org).
 
-*Show the folding steps* (`ribbon`, `curtain`, `walled-garden`, `branch` and `mosaic`) draws the folding step by step.
+*Show the folding steps* (`tessellation`, `ribbon`, `curtain`, `walled-garden`, `branch` and `mosaic`) draws the folding step by step.
 
 *How to read it*, under the kind of origami, opens a help panel beside the drawing, for readers who know neither
 origami nor this program: what one sees, how to read it, an example with pictures, why it works. It exists for
@@ -65,6 +65,7 @@ to copy to any web host.
 |---|---|---|---|
 | [`flat`](docs/flat.md) | a circuit of pleats, with proven gadgets | the output pleat lies on its "true" side | decides |
 | [`loom`](docs/loom.md) | threads woven on one rectangle | the sheet folds flat at all | decides |
+| [`tessellation`](docs/tessellation.md) | a tile of creases, repeated on one sheet (needs Node.js) | the tiles join, and the sheet folds flat | decides, if the inputs are folded alike |
 | [`ribbon`](docs/ribbon.md) | one strip, folded by a single move | its end lands on T | decides, if the inputs are folded alike |
 | [`curtain`](docs/ribbon.md) | the whole truth table on one strip | the ribbon of the inputs lands on T | shows every case at once |
 | [`mosaic`](docs/mosaic.md) | the truth table as a picture (needs Node.js) | the square of the inputs is dark | shows every case at once |

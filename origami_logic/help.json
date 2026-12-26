@@ -3,7 +3,7 @@
   "intro": [
     "Each of these models is a formula of propositional logic folded from one sheet of paper. No cut is ever made inside the sheet; only the rigid model also needs its outline trimmed. The paper does not just illustrate the formula. Its shape is worked out from the formula, and the finished object tells you whether the formula is true.",
     "You do not need to know origami to read them. You need three ideas from logic: a variable is true or false, connectives such as “and”, “or” and “not” combine variables into formulas, and an assignment is a choice of true or false for every variable.",
-    "The models answer different questions. The rigid sheet is a machine: you set the inputs, and the output moves. The loom is a judge: it folds flat only when the formula is true. The ribbon calculates one case. The curtain shows all the cases side by side. The garden shows how the formula is built and simplifies it step by step. The branch shows its structure as a living thing. The mosaic shows its truth table as a picture."
+    "The models answer different questions. The rigid sheet is a machine: you set the inputs, and the output moves. The loom is a judge: it folds flat only when the formula is true. The tessellation is a pattern: its tiles join only when the formula is true. The ribbon calculates one case. The curtain shows all the cases side by side. The garden shows how the formula is built and simplifies it step by step. The branch shows its structure as a living thing. The mosaic shows its truth table as a picture."
   ],
   "glossary": [
     [
@@ -235,6 +235,67 @@
         "The model says which flat foldings exist, not how to reach them with your hands. It also treats paper as having no thickness.",
         "⊕ and ↔ inside a formula make large sheets.",
         "A formula that simplifies to plain “true” or “false” has no sheet."
+      ]
+    },
+    {
+      "id": "tessellation",
+      "name": "The tessellation",
+      "tagline": "A pattern that can be repeated only when the formula is true.",
+      "summary": "The formula becomes a tile: a rectangle printed with creases. You repeat the tile across one sheet of paper. If the formula is true, the creases of neighbouring tiles meet and the whole sheet folds flat. If it is false, they miss each other, and the sheet cannot be folded.",
+      "see": [
+        "A sheet covered with copies of the same tile, in the two colours that the paper will show once it is folded.",
+        "When the formula is true, the pattern runs on without a break. When it is false, it is broken along every upright seam, and red points mark the creases that stop dead.",
+        "Under the sheet, one tile on its own, with the labels of its creases.",
+        "“Folded paper” shows the sheet once it is folded: a rosette."
+      ],
+      "read": [
+        "Each upright crease has a label, such as x or ¬y. Fold it if the label is true, and leave it flat if it is false.",
+        "A dot (•) marks a crease that is always folded. A label such as x⊕y means: fold if exactly one of the two is true.",
+        "Two more creases cross the tile from left to right. At each folded upright crease they turn, from climbing to falling or back. They run straight over a crease that is left flat.",
+        "Compare the height where they enter the tile with the height where they leave it. If it is the same, the next tile fits and the formula is true."
+      ],
+      "example": {
+        "title": "x ∧ y",
+        "text": [
+          "The tile of “x and y” has four upright creases, labelled x, ¬y, ¬x and y. Follow the upper of the two crossing creases, from left to right. It starts by falling.",
+          "Take x and y both true. The creases x and y are folded, the other two stay flat. The crossing crease falls, turns at x, climbs, turns at y, and falls again. It leaves at the height where it entered, so the next tile carries on exactly where this one stops.",
+          "Now take x true and y false. The creases x and ¬y are folded. The crossing crease climbs only for a short while between them, then falls to the end. It leaves too low, and meets nothing in the next tile."
+        ],
+        "figures": [
+          {
+            "model": "tessellation",
+            "formula": "x & y",
+            "assignment": {
+              "x": true,
+              "y": true
+            },
+            "caption": "x and y true: the tiles join."
+          },
+          {
+            "model": "tessellation",
+            "formula": "x & y",
+            "assignment": {
+              "x": true,
+              "y": false
+            },
+            "caption": "x true, y false: the creases miss each other at every seam."
+          }
+        ]
+      },
+      "why": [
+        "When paper is folded, everything beyond the fold is reflected. A straight line drawn on the folded paper therefore becomes a zigzag when you open it again. The crossing creases are such lines, and the upright creases decide where they turn. Their ups and downs add up the formula, just as the ribbon does.",
+        "A crease cannot end in the middle of a sheet that is folded flat. Try it: a single fold always runs on to an edge, or to a point where it meets other folds. This is why a tile whose creases do not meet its neighbour’s cannot be used.",
+        "Why two crossing creases? With only one, you could slide the next column of tiles up or down until it matched. The second leans the other way, so a slide that repairs one of them spoils the other.",
+        "A false tile is not a bad tile. Alone, or in a single column, it folds perfectly well. It just cannot have neighbours."
+      ],
+      "tryit": [
+        "Enter x on its own. Its tile is a close cousin of the Miura fold, a famous pattern used to fold maps and solar panels.",
+        "Change the number of points of the rosette. The creases take a different slant, but the logic stays the same.",
+        "Enter a formula that is always true, such as x ∨ ¬x. Its tile fits for every assignment."
+      ],
+      "notes": [
+        "The paper does not force you to be consistent. If x appears on several creases, treat them all the same way.",
+        "Long formulas give wide tiles with many creases. “Reduced” often makes them simpler."
       ]
     },
     {
@@ -557,6 +618,11 @@
         "Loom",
         "Whether an assignment is allowed: the sheet folds flat, or it does not",
         "folds flat every time"
+      ],
+      [
+        "Tessellation",
+        "Whether an assignment is allowed: copies of one tile join, or they do not",
+        "joins every time"
       ],
       [
         "Ribbon",

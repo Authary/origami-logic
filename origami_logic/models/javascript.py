@@ -43,6 +43,22 @@ def source_text(e: Expr, names: dict[str, str] | None = None) -> str:
     return "!" + inner if e.op in ("NAND", "NOR") else inner
 
 
+_SUBSCRIPT = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")
+
+
+def short_names(names: list[str]) -> dict[str, str]:
+    """What to write on drawings with room for one letter and an index, for at most 12 variables given in
+    alphabetical order. Both ways keep this order."""
+    if all(re.fullmatch(r"[^\W\d][0-9]?", v) for v in names):
+        return {v: v.translate(_SUBSCRIPT) for v in names}
+    return dict(zip(names, "αβγδεζηθικλμ"))
+
+
+def legend(short: dict[str, str]) -> str:
+    """The meaning of the Greek letters, if there are any."""
+    return ", ".join(f"{s} = {v}" for v, s in short.items() if s != v.translate(_SUBSCRIPT))
+
+
 _CALL = """(api => text => {
   try { const [name, args] = JSON.parse(text); return JSON.stringify({ result: api[name](...args) }); }
   catch (e) { return JSON.stringify({ error: String(e && e.message || e), known: !!e && e.constructor === Error }); }

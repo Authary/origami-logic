@@ -143,7 +143,7 @@ async function compile() {
   say("Folding… (large formulas can take a minute)"); $("drawing").classList.add("busy");
   $("steps").hidden = !model().steps; $("all").hidden = true;
   if (shows === "steps" && !model().steps || shows === "paper" && !model().paper) shows = creases();
-  $("views").hidden = !model().paper;
+  $("views").hidden = !model().paper; $("creases").textContent = model().unfolded;
   whole = false;
   for (const b of ["flat", "steps", "svg", "pdf", "fold", "simulate", "in3d", "creases", "paper"]) $(b).disabled = true;
   $("in3d").hidden = !has3d();
