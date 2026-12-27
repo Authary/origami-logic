@@ -17,7 +17,9 @@
    steps), `to_paper` (the folded paper, with `output/paper.py`), `scene` (3D view, for models that are not flat), `folding_notes`, `verify`, `examples`.
 4. To explain it in the page, add it to `models` in `origami_logic/help.json`: a button then appears. The pictures are
    drawn by the method `figure`. `sources`, optional, is a list of links (`text`, `url`) to published work.
-5. Write a page in this folder, and tests for what is particular to the model. `tests/test_models.py` and
+5. If the model deserves a web page of its own, put it in a folder of `web/` and set `page` in the class (see `loom`):
+   a button then opens it.
+6. Write a page in this folder, and tests for what is particular to the model. `tests/test_models.py` and
    `tests/test_web.py` already check for every model that it folds correctly for all inputs, that the paper is not
    stretched, that the layers agree with the mountains and valleys, and that every setting works.
 

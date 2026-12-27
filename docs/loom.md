@@ -34,6 +34,7 @@ formula is false there is no folded sheet, and the drawing says so.
 
 `--model loom` (`origami_logic/models/loom/`) is a port of the "origami loom" handoff
 (`origami-loom-handoff.zip`: specification, reference code in Python with shapely, tests).
+The page [How it was designed](../web/loom-design/index.html), opened by a button in the web page, tells the design.
 This note says what was taken over unchanged, what was changed and how the port was checked.
 
 ## The construction

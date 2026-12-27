@@ -42,6 +42,9 @@ folding to the page of [Origami Simulator](https://origamisimulator.org).
 *How to read it*, under the kind of origami, opens a help panel beside the drawing, for readers who know neither
 origami nor this program: what one sees, how to read it, an example with pictures, why it works.
 
+*How it was designed*, under `loom`, opens [a separate page](web/loom-design/index.html): the correspondence of two AI
+agents, a client and a designer, from which the loom comes.
+
 *Show in 3D* opens the folding in the page itself (`rigid-pleat`, `twist` and `blossom`): drag to turn it,
 scroll to zoom, and use the sliders to fold it from flat or to exaggerate the heights. It refolds
 when an input is switched. It needs WebGL 2, which current browsers have; nothing is sent

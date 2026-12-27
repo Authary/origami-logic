@@ -102,6 +102,7 @@ class FoldingModel(ABC):
     examples: tuple[tuple[str, str], ...] = ()  # (name, formula) worth trying with this model
     unfolded_name = "Crease pattern"  # of the drawings of to_svg, beside "Folded paper" in the page
     scroll = False  # the drawings have a natural size: when the page is small, scroll them
+    page: tuple[str, str] | None = None  # a page of its own on the web site: text of the button, address from web/
     general = False  # the page first shows the creases for all inputs, not those for the current ones
     in_javascript = False  # it needs Node.js outside the web page
 

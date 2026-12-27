@@ -1,6 +1,7 @@
 """The functions called by the web page, and the page's build."""
 
 import json
+import re
 import sys
 import xml.etree.ElementTree as ET
 import zipfile
@@ -73,6 +74,10 @@ def test_context_and_info():
 def test_build(tmp_path):
     site = build_web.build(tmp_path / "site")
     assert all((site / f).exists() for f in ("index.html", "style.css", "app.js", "worker.js", "view3d.js"))
+    for page in filter(None, (get_model(name).page for name in MODELS)):
+        index = site / page[1] / "index.html"
+        pictures = re.findall(r'src="([^":]+)"', index.read_text(encoding="utf-8"))
+        assert pictures and all((index.parent / f).exists() for f in pictures)
     names = zipfile.ZipFile(site / "origami_logic.zip").namelist()
     assert "origami_logic/web.py" in names
     assert "origami_logic/models/pleats/gates.json" in names

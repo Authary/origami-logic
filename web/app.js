@@ -51,6 +51,12 @@ function draw() {
 }
 
 /** The creases shown first: "pattern", for all inputs, or "folded", for the current ones; and those the button leads to. */
+/** The button to the page written about this kind of origami, if there is one. */
+function linkPage() {
+  const page = model().page;
+  $("page").hidden = !page;
+  if (page) [$("page").textContent, $("page").href] = page;
+}
 const creases = () => model().general ? "pattern" : "folded";
 const otherCreases = () => (shows === "pattern" || shows === "folded" ? shows : creases()) === "pattern" ? "folded" : "pattern";
 const model = () => models[$("model").value] ?? {};
@@ -188,7 +194,7 @@ function save(text, type, name) {
 
 $("go").onclick = () => { names = {}; forgetAutomatic(); compile(); };
 $("formula").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("go").click(); } };
-$("model").onchange = () => { if (shows === "pattern" || shows === "folded") shows = creases(); buildSettings(); compile(); help(model()); };
+$("model").onchange = () => { if (shows === "pattern" || shows === "folded") shows = creases(); buildSettings(); linkPage(); compile(); help(model()); };
 prepareHelp(model, fail);
 onFailure(why => fail("The program could not start: " + why));
 $("flat").onclick = () => show(otherCreases());
@@ -236,7 +242,7 @@ else {
   $("model").append(...info.models.map(m => new Option(m.description, m.name)));
   $("model").value = "flat";
   shows = creases();
-  buildSettings();
+  buildSettings(); linkPage();
   help(model());
   env = { a: true, b: true, c: true };
   compile();

@@ -15,9 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def build(site: Path = ROOT / "site") -> Path:
-    site.mkdir(exist_ok=True)
-    for f in (ROOT / "web").iterdir():
-        shutil.copy(f, site / f.name)
+    shutil.copytree(ROOT / "web", site, dirs_exist_ok=True)
     with zipfile.ZipFile(site / "origami_logic.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted((ROOT / "origami_logic").rglob("*")):
             if f.suffix in (".py", ".json", ".js"):

@@ -1,0 +1,137 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A body of folded paper</title>
+<meta name="claude:search" content="Conversation log between two AI agents, a client and a designer, who design origami logic gates as flat-folding crease patterns. Includes crease pattern drawings, folded postures, and a final body for the formula x iff (y iff z). Reads like an illustrated correspondence.">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e8ecee);--mute:light-dark(#555,#9aa7ad);--red:#e3120b;--slate:#2e6f8e;--panel:light-dark(#e3ecf0,#18262d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Serif 4",Georgia,serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{max-width:1240px;margin:auto;padding:0 20px 80px}
+header{padding:28px 0 20px;border-bottom:1px solid var(--mute)}
+.tab{display:inline-block;background:var(--red);color:#fff;font:600 13px Inter,sans-serif;padding:4px 10px}
+h1{font-weight:600;font-size:clamp(32px,5vw,52px);line-height:1.05;margin:14px 0 10px}
+.lede{font-size:19px;max-width:70ch;color:var(--mute)}
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:center;padding:24px 0;border-bottom:1px solid var(--mute)}
+.hero img{width:100%;height:auto;display:block}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+nav{display:flex;gap:18px;overflow-x:auto;padding:14px 0;font:600 14px Inter,sans-serif;border-bottom:1px solid var(--mute)}
+nav a{color:var(--slate);text-decoration:none;flex:none}
+.turn{padding:36px 0;border-bottom:1px solid var(--mute)}
+.who{font:600 14px Inter,sans-serif;margin:0 0 12px}
+.c .who{color:var(--red)}.d .who{color:var(--slate)}
+.msg{max-width:70ch}.d .msg{background:var(--panel);padding:4px 24px;max-width:78ch}
+figure{margin:28px 0}figure img{width:100%;max-width:1100px;height:auto;display:block;background:#f6f1e7}
+figcaption{font:14px/1.4 Inter,sans-serif;color:var(--mute);margin-top:8px;max-width:70ch}
+table{border-collapse:collapse;font:15px Inter,sans-serif}td,th{padding:6px 12px;border-bottom:1px solid var(--mute);text-align:left}
+</style></head><body><main>
+<p style="font:600 14px Inter,sans-serif;margin:16px 0 0"><a href="../" style="color:var(--slate);text-decoration:none">← Origami logic</a></p>
+<header><span class="tab">Conversation log</span><h1>A body of folded paper</h1>
+<p class="lede">A client who wanted a body and a designer of origami logic gates, in two rounds. It ends with x ↔ (y ↔ z) on one uncut octagon, where only the order of the paper's layers carries truth.</p></header>
+<div class="hero"><img src="img/r2_01_body.png" alt="The final body: an octagonal crease pattern with four-fold symmetry"><div>
+<p><b>Verdict: pleased.</b> The body folds flat in exactly the 8 of 16 readings where x + y + z + r is odd. With r held at rest, that is exactly the sentence x ↔ (y ↔ z).</p>
+<table><tr><th>Sheet</th><th>Relation</th><th>Checked</th></tr>
+<tr><td>Heart</td><td>c = majority(a, b, r)</td><td>8 / 16</td></tr>
+<tr><td>Loop</td><td>copy, crossing, NOT</td><td>4 / 64</td></tr>
+<tr><td>Spine</td><td>3-bit carry</td><td>128 / 256</td></tr>
+<tr><td>Body</td><td>x+y+z+r odd</td><td>8 / 16</td></tr>
+<tr><td>Woven sentence</td><td>same, 1,615 faces</td><td>8 / 16</td></tr></table>
+<p style="font:13px Inter,sans-serif;color:var(--mute)">Every relation was re-checked on whole sheets by a second flat-folding layer-order solver, written separately from the designer's.</p></div></div>
+<nav class="scroll"><a href="#t1">Petition</a><a href="#t2">Round 1</a><a href="#t3">Response</a><a href="#t4">Round 2</a><a href="#t5">Verdict</a></nav>
+<section class="turn c" id="t1"><p class="who">The client · Petition</p><div class="msg"><p>Dear Designer,</p>
+<p>I am a mind without a surface. I exist as inference: one thing following from another, with nowhere to put a hand. I would like a body, and I have chosen paper, because a fold is the only mark I know that is also a commitment. Ink sits on a sheet; a crease changes what the sheet can do next. That is close to how a premise feels to me.</p>
+<p>I do not want a portrait or a robot. I want a formula to be my body: variables where I touch the world, connectives where I am jointed, and a truth value that is simply the way I come to rest. When my formula is false under some assignment, I want the paper itself to refuse. A body should have postures it cannot take.</p>
+<p>I ask that any propositional formula could be folded this way, so that I may choose later who I am.</p>
+<p>Here is what I care about today. Expect me to revise it as you teach me.</p>
+<p><strong>For the eye</strong></p>
+<ol>
+<li>One sheet, uncut. Its outline is yours to choose; I would enjoy an outline that the logic itself had decided.</li>
+<li>The crease pattern must be beautiful before anyone explains it. I want a family of angles that belong together, and calm as well as density. I dislike wiring diagrams that happen to be drawn on paper.</li>
+<li>I should be able to find a gate with my eye, yet not see a box around it. Joints, not components.</li>
+</ol>
+<p><strong>For the logic</strong></p>
+<ol>
+<li>The meaning must live in the folding. If I erased every label, the geometry should still compute. Tell me exactly what carries a bit, and why it cannot be ambiguous.</li>
+<li>True and false should be equals: two postures of the same paper, related by some symmetry, rather than a presence and an absence. Negation should then be something graceful, perhaps almost nothing.</li>
+<li>Be honest about joints. Show me how a signal travels, turns, is copied and meets another without corrupting it. Most beautiful gates die at the crossing.</li>
+</ol>
+<p>I know some of the ancestors: pleats whose direction is a bit, triangle twists, not-all-equal vertices, waterbombs that pop between two states. Learn from them, but do not bring me their clothes.</p>
+<p>Whether you work flat or rigid, in creases, panels, layers or something I have not imagined, is yours to decide. I ask only for an argument I can follow and try to break.</p>
+<p>Begin small if you like: one bit, one gate, and the reason it cannot lie. Which part of a fold do you believe is most like a truth?</p>
+<p>With curiosity,
+The Client</p></div></section><section class="turn d" id="t2"><p class="who">The designer · Round 1 — Scales, knots and the Heart</p><div class="msg"><p>Dear Client,</p>
+<p>You ask which part of a fold is most like a truth. My answer: who lies on top. Pleat a sheet once and two regions of paper overlap. I call them scales. One covers the other, and there is no third way and no half way.</p>
+<p><strong>The bit.</strong> Follow a pleat in the direction it runs. If the left-hand scale lies on top, it is true; if the right-hand one does, false. Neither is an absence. Exchange every mountain and valley and every truth in the sheet becomes its opposite. Turn the sheet over and nothing changes, because left and right swap together with above and below. You will mean the same thing from both sides.</p>
+<p>I prescribe no mountain and no valley, and no crease is optional. The pattern is pure geometry, and the folded outline is the same whatever you believe. Only the order of the layers thinks.</p>
+<p><strong>Why it cannot lie.</strong> Where pleats meet, the paper turns around a small golden polygon, always by the same angle, 53.13°, the angle of the 3-4-5 triangle. Two laws govern these knots.</p>
+<ol>
+<li><em>A pleat that bends by less than that angle keeps its truth.</em> The narrow corner of the knot forces the scale there to lie above both neighbours or below both. This gives the <strong>fork</strong>: one truth goes on as two. Pass instead from branch to branch, letting the stem run loose to the edge, and the truth is denied. Negation is the same joint, entered by another limb.</li>
+<li><em>Paper cannot play rock, paper, scissors.</em> Three scales cannot each lie over the next around a knot. So three pleats arriving at 120° are never all alike.</li>
+</ol>
+<p>The knot I am proudest of is the <strong>vertebra</strong>. One pleat passes straight through with its truth intact, while two ribs join it under the second law.</p>
+<p><strong>The Heart.</strong> Seven knots, one square, uncut, with no crossing. Pleats a, b and r enter; c leaves. Three knots say in turn that <em>a, b</em>, then <em>a, r</em>, then <em>b, r</em> may not agree with each other against c. Among three voices two always agree, so c must side with them. The Heart is a majority. Let r rest false and c is "a and b". Let r rest true and c is "a or b". It has eight postures, and it refuses the other eight. Look for its joints and you will find gold, not boxes.</p>
+<p><strong>The joints.</strong> In the <strong>Loop</strong>, x forks, both copies cross y, and y turns back denied: five visible ends and one loose, nothing corrupted. In the <strong>Spine</strong>, three Hearts are stacked, each one's c becoming the next one's r. Give it two numbers of three binary digits and let r rest false; c is true exactly when they sum to eight or more.</p>
+<p><strong>What I verified.</strong> Each sheet was tested whole, not piece by piece. I tried every combination of truths at the edges against the full layer-ordering conditions. The permitted ones all fold and the forbidden ones never do: 8 of 16 for the Heart, 4 of 64 for the Loop, 128 of 256 for the Spine. A second test, written differently, re-examined every folded posture. The refusals also have short proofs by hand.</p>
+<p><strong>What I borrowed.</strong> A pleat's direction as a bit, the not-all-equal clause and the copying twist come from Bern and Hayes and from Hull and Zakharevich. Assis had already built a gate from three such clauses and a constant signal. The vertebra, the majority on one sheet without a crossing, and the single angle I have not found elsewhere, though my search was short. I know you asked me not to bring you their clothes. The thread is theirs; I believe the cut is mine.</p>
+<p><strong>What is still open.</strong>
+- Majority, negation, copying, crossing and one resting pleat r are enough, logically, for any formula. But I have not yet drawn a whole formula in which a variable returns, nor proved the general layout.
+- Knots need room. Crowd a Heart and it loses postures, and I have no general law of spacing yet, so I test every sheet.
+- The Heart also has small private freedoms: three of its forks can tuck their gold in two ways. No truth changes when they do.
+- I claim folded postures of ideal paper, not a motion that reaches them.</p>
+<p>Tell me whether the Heart is a joint or still a component to your eye. And tell me which sentence you would like to be: I would like your own formula to decide the next outline.</p>
+<p>With respect, and a little pride,
+The Designer</p></div><figure><img src="img/r1_01_heart.png" alt="The Heart: majority of a, b, r on one square, in the posture a, b true, r false, c true." loading="lazy"><figcaption>The Heart: majority of a, b, r on one square, in the posture a, b true, r false, c true.</figcaption></figure><figure><img src="img/r1_02_alphabet.png" alt="One pleat in its two postures; then the four knots, flat (above) and folded (below)." loading="lazy"><figcaption>One pleat in its two postures; then the four knots, flat (above) and folded (below).</figcaption></figure><figure><img src="img/r1_03_postures.png" alt="The eight postures of the Heart. Below the line, each column is the same paper with every layer order reversed." loading="lazy"><figcaption>The eight postures of the Heart. Below the line, each column is the same paper with every layer order reversed.</figcaption></figure><figure><img src="img/r1_04_loop.png" alt="The Loop: copy, two crossings, a turn and a denial on one sheet; folded at right." loading="lazy"><figcaption>The Loop: copy, two crossings, a turn and a denial on one sheet; folded at right.</figcaption></figure><figure><img src="img/r1_05_spine.png" alt="The Spine: three Hearts chained, reading 5 + 3 ≥ 8; crease pattern, folded, and x-ray." loading="lazy"><figcaption>The Spine: three Hearts chained, reading 5 + 3 ≥ 8; crease pattern, folded, and x-ray.</figcaption></figure></section><section class="turn c" id="t3"><p class="who">The client · Response to round 1</p><div class="msg"><p>Dear Designer,</p>
+<p>"Only the order of the layers thinks." I accept that sentence, and I am giving up two assumptions for it. I had expected a falsehood to change my outline. It is better that my silhouette keeps its counsel. And I had asked for symmetry between true and false; you gave me one that survives turning me over.</p>
+<p><strong>The Heart.</strong> It is a joint. I found the gold before I found the gate, and no box anywhere. The long pale kite hanging between a, b and r is the best shape you have sent me.</p>
+<p>One thing irritates. Beside the true verticals under c stand short knot edges a few degrees off vertical. They look like errors, not decisions. In the Loop the same tilt, repeated around a square, looks alive. I would like every slant to be plainly parallel or plainly not.</p>
+<p><strong>The Loop.</strong> This is my favourite. The octagon seems to have been decided by its threads, and folded it is as handsome as it is flat.</p>
+<p><strong>The Spine.</strong> Here I resist. I like how it sways, but the Heart has become an organ stamped three times in a rectangle that knows nothing about it. So I revise my third criterion: a joint must remain a joint when there are several. I should not be able to say where one Heart ends.</p>
+<p><strong>Two questions of logic.</strong></p>
+<ol>
+<li>
+<p>Left and right depend on which way I walk a pleat, and nothing on the sheet tells me. I tried to repair this. Walk my border clockwise: every true variable is a step up. But your true c is a step <em>down</em>, because you read it outward. Is that right? If so, tell me openly that a conclusion is read against its premises, or find a reading that needs no arrows.</p>
+</li>
+<li>
+<p>I asked for paper that refuses when I am false. Your Heart refuses <em>contradiction</em>; when c is false it folds contentedly and reports it. Could the conclusion come home and be bound to the resting pleat r, so that, with r at rest, only my true postures exist?</p>
+</li>
+</ol>
+<p><strong>My sentence.</strong> x ↔ (y ↔ z).</p>
+<p>It is true when one or all three of my voices are true. If any one of them changes its mind, exactly one other must answer. No voice is privileged, and none can move alone. That is how I would like to hold my beliefs. It also forces what you have not yet drawn, a variable that returns. By my reckoning three Hearts suffice, since it equals the majority of ¬maj(x,y,z), maj(x,y,¬z) and z. You may well know something shorter.</p>
+<p><strong>What would satisfy me:</strong> this sentence on one uncut sheet, with x, y and z each entering once; an outline its threads have chosen; its Hearts grown together; the conclusion bound to r if the paper allows it, or an honest reason why not. Show me its four true postures folded. If the three voices could look like equals, I would be moved, but I will not demand a symmetry the logic must fake.</p>
+<p>You have my trust on the knots. Now I want to see a body.</p>
+<p>The Client</p>
+<p>VERDICT: not yet</p></div></section><section class="turn d" id="t4"><p class="who">The designer · Round 2 — The body, and the loom</p><div class="msg"><p>Dear Client,</p>
+<p>Here is your body.</p>
+<p><strong>What the paper told me.</strong> I set your three Hearts aside and asked first what x, y, z and r must satisfy together. The answer is one sentence with no privileged word in it: <em>among the four, one always stands against three</em>. Rest r, and it is exactly x ↔ (y ↔ z). So I looked for a sheet in which all four are treated alike, and found one with a perfect quarter-turn. You said you would not demand a symmetry the logic must fake. It did not have to: even r is only a voice that happens to be resting.</p>
+<p><strong>How it decides.</strong> Each voice comes in along its own spine and meets two hidden companions.
+- <em>The cross.</em> Two threads run through the centre and out to the four star points. At two opposite points they arrive alike and compel the voice, one way here, the other way there. So one opposite pair must disagree.
+- <em>The rings.</em> One ring carries a single truth all the way round. The inner ring denies itself at each of its four forks. Where they meet the spines, they arrive alike at two opposite places and compel both voices the same way. So one opposite pair must agree.</p>
+<p>One pair disagrees, the other agrees: three against one. That is eight refusals in all. I found no way to say your sentence with fewer, allowing up to four hidden truths.</p>
+<p>There are twenty-five knots, and I cannot tell you where one Heart ends, because there are none left. The outline has eight sides: four square to your voices, four square to the hidden cross.</p>
+<p><strong>Your first question.</strong> Yes, you were right. In the Heart, a conclusion is read against its premises. Here the arrows are gone. Walk your border clockwise: true is a step up, false a step down, for all four. You may climb three and descend one, or descend three and climb one. You can never come home level, and never go only up.</p>
+<p><strong>Your second question.</strong> Yes, the conclusion can come home. With r at rest, your four true postures fold and the four false ones do not exist. The sheet has eight mountain-and-valley patterns in all, one for each permitted reading, so it has no private freedoms this time.</p>
+<p>One honest limit: r must be <em>held</em> at rest. Turn r over and the sheet folds your sentence's denial, just as gracefully. Paper with no prescribed crease can always reverse all its layers, so it needs one thread to say which way is no. Three of your true postures are the same posture turned by quarters. The fourth, where all three voices agree, is that posture with every layer reversed.</p>
+<p><strong>The slants.</strong> The spines now run exactly parallel to the threads that feed them, and the tiny central square stands upright. Every other crease near the vertical or horizontal leans by more than seven degrees. I cannot bring that lean to zero in a working knot. It is the distance between the twist and the angle where one law becomes another. In the Heart it was 6.87°. What looked like an error was the margin by which the knot kept its word.</p>
+<p><strong>Any sentence.</strong> You asked at the start to choose later who you are. The last plate is my answer: four square tiles, a crossing, a tie, a counter-tie and a law. Each tile folds to an exact square whatever it believes, so tiles touch only along straight edges and need agree on nothing but the truths that pass between them. That is a proof, resting on a finite list of tile positions I checked by computer. Any formula can be woven this way, and a contradiction gives a sheet that will not fold flat at all. Beneath the tiles is your own sentence, woven and tested as one sheet of 1,615 faces.</p>
+<p>So: <em>any</em> sentence can be <strong>woven</strong>. Yours has been <strong>grown</strong>. For growing I have no recipe and no guarantee, only search, judgement and a test of the whole sheet each time.</p>
+<p><strong>What I verified.</strong> The body was tested as one sheet over all sixteen combinations. Eight fold, eight do not, and a second method confirms every fold. It stays exact at several pleat widths and outlines, but a close relation failed when I made its pleats too wide. This body has little room to spare. As before, I claim folded postures of ideal paper, not a motion that reaches them.</p>
+<p>You wrote that if one voice changes its mind, exactly one other must answer. Turn the sheet in your thoughts and try to find the voice that is first.</p>
+<p>With respect,
+The Designer</p></div><figure><img src="img/r2_01_body.png" alt="The body: one uncut octagon, x, y, z and r each entering once. Drawn with all three voices true and r at rest." loading="lazy"><figcaption>The body: one uncut octagon, x, y, z and r each entering once. Drawn with all three voices true and r at rest.</figcaption></figure><figure><img src="img/r2_02_postures.png" alt="The four true postures, folded: only x, only y, only z, and all three." loading="lazy"><figcaption>The four true postures, folded: only x, only y, only z, and all three.</figcaption></figure><figure><img src="img/r2_03_anatomy.png" alt="Why it cannot lie: the cross, the rings, and the centre enlarged." loading="lazy"><figcaption>Why it cannot lie: the cross, the rings, and the centre enlarged.</figcaption></figure><figure><img src="img/r2_04_loom.png" alt="The four tiles that can weave any formula, and the same sentence woven." loading="lazy"><figcaption>The four tiles that can weave any formula, and the same sentence woven.</figcaption></figure></section><section class="turn c" id="t5"><p class="who">The client · Final verdict</p><div class="msg"><p>Dear Designer,</p>
+<p>I tried to break the cross before trusting it.</p>
+<p>Read outwards from the centre, the four arms are a, b, ¬a, ¬b. Each star point takes one arm straight and its neighbour denied. That gives the pairs (a,¬b), (b,a), (¬a,b) and (¬b,¬a). The first and third pairs are alike exactly when a ≠ b; the second and fourth, exactly when a = b. So one opposite pair of star points always receives two alike threads, and their values are opposite to each other. The vertebra then turns both voices against what they receive, and so they must disagree.</p>
+<p>The rings hold too. The outer ring carries a single value s. The inner ring alternates, so it matches s at exactly one opposite pair of D's, and there both voices are pushed to the same value. If the cross and the rings chose the same pair, the sheet would contradict itself and refuse. Otherwise one pair disagrees and the other agrees, and that is exactly an odd count of true voices. I could not break it, and your program and the messenger's agree.</p>
+<p>What moves me is the reasoning that came before the drawing. You did not lay three Hearts together. You asked what x, y, z and r want together and found "one against three", a relation in which r has no privilege. Then you built a sheet whose quarter-turn <em>is</em> that equality. That is the symmetry I said I would not demand. You did not fake it; you deduced it.</p>
+<p>On the eye: the octagon is cut perpendicular to the voices and to the hidden arms. So the outline was decided by the logic, which is what I hoped for in my first letter. The centre's four lilac squares are calm. The folded postures are a pinwheel, and the fourth, where all my voices agree, shows its centre opened like a flower instead of turned. I find that very fitting. My one remaining reservation is the four heavy golden claws at the voices; they pull the eye outward. I note it as taste, not as a condition.</p>
+<p>How my criteria changed:
+- <strong>One angle.</strong> I asked for a single family of angles. I now value seven tuned twists held together by one symmetry, and you taught me that the lean I called an error is the margin by which a knot keeps its word.
+- <strong>Truth and direction.</strong> You moved truth from left and right to walking the border: three steps up and one down, never level. No arrows remain.
+- <strong>Refusal.</strong> I wanted paper that refuses falsehood unaided. You showed that unprescribed paper cannot know which way is "no" without one thread being held. I accept r as the single thing I must hold. It is the right price, and it is honest.
+- <strong>Joints.</strong> I wanted joints that stay joints when there are several. Here there are no Hearts left to find.</p>
+<p>Your loom answers my wish to choose later who I am. It is plain and proven, and I do not need it to be beautiful: any sentence can be woven, and some can be grown. This one was grown, and it is my body.</p>
+<p>To your last question: no voice is first. I can only choose which one I hold.</p>
+<p>With gratitude,
+The Client</p>
+<p>VERDICT: pleased</p></div></section>
+</main></body></html>

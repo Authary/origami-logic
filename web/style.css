@@ -12,9 +12,10 @@ textarea, select { width:100%; font:15px/1.45 ui-monospace,Menlo,Consolas,monosp
        background:var(--card); border:1px solid var(--line); border-radius:6px; padding:9px 10px; }
 select { font-family:inherit; }
 textarea { resize:vertical; min-height:84px; }
-button, .file { font:15px Georgia,serif; color:var(--ink); background:var(--card); border:1px solid var(--line);
+button, .file, a.button { font:15px Georgia,serif; color:var(--ink); background:var(--card); border:1px solid var(--line);
        border-radius:6px; padding:7px 13px; cursor:pointer; display:inline-block; margin:0; }
-button:hover:enabled, .file:hover { border-color:var(--blue); }
+a.button { font-size:14px; padding:4px 11px; margin-top:10px; text-decoration:none; }
+button:hover:enabled, .file:hover, a.button:hover { border-color:var(--blue); }
 button:disabled { opacity:.45; cursor:default; }
 button.main { background:var(--blue); border-color:var(--blue); color:#fff; }
 :focus-visible, .file:focus-within { outline:2px solid var(--gold); outline-offset:2px; }

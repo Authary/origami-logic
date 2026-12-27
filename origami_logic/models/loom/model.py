@@ -48,6 +48,7 @@ class LoomPattern(Pattern):
 class LoomModel(FoldingModel):
     name = "loom"
     description = "Loom: woven threads, folds flat only when true"
+    page = ("How it was designed", "loom-design/")
     settings = (SIMPLIFY, COLOURS)
     output_name = "folds flat"
     forced_text = "decided by the crease pattern alone: every crease is folded, none is prescribed"
