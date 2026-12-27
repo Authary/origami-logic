@@ -40,8 +40,7 @@ folding to the page of [Origami Simulator](https://origamisimulator.org).
 *Show the folding steps* (`tessellation`, `ribbon`, `curtain`, `walled-garden`, `branch` and `mosaic`) draws the folding step by step.
 
 *How to read it*, under the kind of origami, opens a help panel beside the drawing, for readers who know neither
-origami nor this program: what one sees, how to read it, an example with pictures, why it works. It exists for
-every kind but `flat`, `twist` and `blossom`.
+origami nor this program: what one sees, how to read it, an example with pictures, why it works.
 
 *Show in 3D* opens the folding in the page itself (`rigid-pleat`, `twist` and `blossom`): drag to turn it,
 scroll to zoom, and use the sliders to fold it from flat or to exaggerate the heights. It refolds

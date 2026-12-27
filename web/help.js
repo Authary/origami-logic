@@ -36,6 +36,8 @@ export async function help(model, focus = false) {
     el("h3", {}, "Why it works"), ...paragraphs(m.why),
     el("h3", {}, "Try it"), bullets(m.tryit),
     el("h3", {}, "Good to know"), bullets(m.notes),
+    ...(m.sources ? [el("h3", {}, "To go further"), el("ul", {}, ...m.sources.map(s =>
+      el("li", {}, el("a", { href: s.url, target: "_blank", rel: "noopener" }, s.text))))] : []),
     el("details", {}, el("summary", {}, common.title), ...paragraphs(common.intro)),
     el("details", {}, el("summary", {}, common.compare.title), table(common.compare)),
     el("details", {}, el("summary", {}, "A few origami words"),

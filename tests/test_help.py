@@ -25,7 +25,7 @@ def body(svg):
 
 
 def test_the_models_with_a_text():
-    assert EXPLAINED == ["loom", "tessellation", "ribbon", "curtain", "mosaic", "walled-garden", "branch", "rigid-pleat"]
+    assert EXPLAINED == list(MODELS)
     info = {m["name"]: m["tagline"] for m in json.loads(web.info())["models"]}
     assert [n for n, line in info.items() if line] == EXPLAINED
 
@@ -36,6 +36,7 @@ def test_text_and_pictures(model):
     assert all(r["common"][k] for k in ("title", "intro", "glossary", "compare"))
     m = r["model"]
     assert all(m[k] for k in ("name", "tagline", "summary", "see", "read", "why", "tryit", "notes"))
+    assert all(s["text"] and s["url"].startswith("https://") for s in m.get("sources", []))
     figures = m["example"]["figures"]
     drawn = []
     for i, f in enumerate(figures):
@@ -106,10 +107,12 @@ def test_what_the_text_says_of_the_loom():
     assert [r.output for _, r in m.readings(fresh("loom", "x ∧ y")[1])].count(True) == 1
 
 
-@pytest.mark.parametrize("name", ["rigid-pleat", "loom"])
+@pytest.mark.parametrize("name", ["flat", "rigid-pleat", "loom", "twist", "blossom"])
 def test_always_true(name):
     m, p = fresh(name, "((p → q) → p) → p")
     assert all(r.output for _, r in m.readings(p))
+    if name == "flat":
+        return  # it draws constants too
     with pytest.raises(ConstantFormula):
         m.compile("x ∨ ¬x")
 
@@ -157,3 +160,53 @@ def test_what_the_text_says_of_the_mosaic(model):
     assert body(m.to_svg(p, env)) == body(m.to_svg(q, env))
     assert (p.facts["rows"], p.facts["cols"], p.facts["dark"]) == (2, 2, 3) and not m.read(p, env).output
     assert "#ffb400" in m.to_svg(p, env) and "#ffb400" not in m.figure("x -> y")  # no square is framed
+
+
+def test_what_the_text_says_of_flat_folding():
+    m, p = fresh("flat", "x ∧ y")
+    layout = p.circuit.layout
+    names = lambda f: sorted(g.gadget.name for g in fresh("flat", f)[1].circuit.layout.gadgets)
+    gates = next(t for t in help_texts.explanation("flat")["model"]["why"] if not isinstance(t, str))["rows"]
+    assert len(gates) == 4 and all(names(formula) == sorted([gate, "TRI", "TRI"]) for gate, _, formula in gates)
+    assert len(names("x ⊕ y")) == 24
+    # inputs and output run down the page, with the valley to the right of the mountain for true
+    ports = [(port, leaf.name) for port, leaf in layout.inputs] + [(layout.output, None)]
+    assert all(abs(port.direction + 1j) < 1e-9 for port, _ in ports)
+    for env, r in m.readings(p):
+        s = m.sheet(p, env)
+        for port, name in ports:
+            y = port.point.imag + (-0.1 if name else 0.1)  # just inside the paper
+            at = {}
+            for (a, b), mark in zip(s.edges, s.marks):
+                (ax, ay), (bx, by) = s.points[a], s.points[b]
+                if mark in "MV" and abs(ax - bx) < 1e-6 and min(ay, by) < y < max(ay, by) and abs(ax - port.point.real) < 1:
+                    at[mark] = ax
+            assert (at["V"] > at["M"]) == (env[name] if name else r.output)
+
+
+def test_what_the_text_says_of_the_twist():
+    m, p = fresh("twist", "x ∧ y")
+    assert p.sheet.gates[0].variant.arms == 6 and len(p.sheet.gates) == 7
+    _, q = fresh("twist", "x ∨ y")
+    assert np.allclose(p.sheet.points, q.sheet.points) and p.sheet.panels == q.sheet.panels
+    constants = [{t for t, _, kind in m.named_ends(s) if kind == "constant"} for s in (p, q)]
+    assert constants == [{"1"}, {"0"}]
+    middle = p.sheet.tags.index(("centre", 0))
+    for env, r in m.readings(p):
+        st = m.state(p, env)
+        X, _ = m.pose(p, st, m.safe_angle(p, st))
+        red, _, blue = m.panel_colours(p, st)[middle]
+        around = [v for v in p.sheet.outline]
+        assert (red > blue) == r.output == (X[p.sheet.panels[middle], 2].mean() > X[around, 2].mean())
+
+
+def test_what_the_text_says_of_the_blossom():
+    def flowers(formula):
+        spots = fresh("blossom", formula)[1].spots
+        return (sorted(s.node.op for s in spots if hasattr(s.node, "op")),
+                sorted(str(s.node) for s in spots if not hasattr(s.node, "op")))
+    assert flowers("x ∧ y") == (["AND"], ["x", "y"])
+    assert flowers("¬(x ∧ y)") == (["OR"], ["¬x", "¬y"])
+    assert flowers("x ⊕ y") == (["AND", "AND", "OR"], ["x", "y", "¬x", "¬y"])
+    m, p = fresh("blossom", "x ∧ y")
+    assert not m.read(p, {"x": True, "y": False}).output and m.read(p, {"x": True, "y": True}).output

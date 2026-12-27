@@ -1,9 +1,9 @@
 {
   "title": "Logic folded in paper",
   "intro": [
-    "Each of these models is a formula of propositional logic folded from one sheet of paper. No cut is ever made inside the sheet; only the rigid model also needs its outline trimmed. The paper does not just illustrate the formula. Its shape is worked out from the formula, and the finished object tells you whether the formula is true.",
+    "Each of these models is a formula of propositional logic folded from one sheet of paper. No cut is ever made inside the sheet; only the rigid folding, the twist mandala and the blossom also need their outline trimmed. The paper does not just illustrate the formula. Its shape is worked out from the formula, and the finished object tells you whether the formula is true.",
     "You do not need to know origami to read them. You need three ideas from logic: a variable is true or false, connectives such as “and”, “or” and “not” combine variables into formulas, and an assignment is a choice of true or false for every variable.",
-    "The models answer different questions. The rigid sheet is a machine: you set the inputs, and the output moves. The loom is a judge: it folds flat only when the formula is true. The tessellation is a pattern: its tiles join only when the formula is true. The ribbon calculates one case. The curtain shows all the cases side by side. The garden shows how the formula is built and simplifies it step by step. The branch shows its structure as a living thing. The mosaic shows its truth table as a picture."
+    "The models answer different questions. The flat folding is a circuit: values run through it along pleats. The rigid sheet is a machine: you set the inputs, and the output moves. The twist mandala is the same machine, repeated around a centre that rises or sinks. The blossom is a plant whose centre opens when the formula is true. The loom is a judge: it folds flat only when the formula is true. The tessellation is a pattern: its tiles join only when the formula is true. The ribbon calculates one case. The curtain shows all the cases side by side. The garden shows how the formula is built and simplifies it step by step. The branch shows its structure as a living thing. The mosaic shows its truth table as a picture."
   ],
   "glossary": [
     [
@@ -48,6 +48,116 @@
     ]
   ],
   "models": [
+    {
+      "id": "flat",
+      "name": "Flat folding",
+      "tagline": "A circuit of pleats: values run through the paper like current through wires.",
+      "summary": "The formula becomes an electronic circuit, but the wires are pleats and the logic gates are small twists in the paper. The gates come from the work of the mathematicians Thomas Hull and Inna Zakharevich. The values of the variables enter at the top. Once the whole sheet is pressed flat, the value of the formula comes out at the bottom.",
+      "see": [
+        "Wires: long, straight pleats. The variables enter at the top edge, and the result, marked “out”, leaves at the bottom.",
+        "Small triangles and other figures where wires meet. Some copy a value, some let two wires cross, and the gates combine two values into one.",
+        "Before you choose the values, all the creases that may be needed. Black ones are always folded. The thin coloured ones are folded for some values and left flat for others.",
+        "Once the values are chosen, only the creases that are really folded: red lines for mountains, dashed blue lines for valleys."
+      ],
+      "read": [
+        "A wire has one mountain, and one valley beside it. The value is the side on which the valley lies.",
+        "For a wire that runs down the page, such as an input or the output: blue to the right of red means true, blue to the left of red means false.",
+        "For a slanted wire, imagine that you walk along it, from the inputs towards the output. The valley is on your left for true, and on your right for false.",
+        "Look at the wire marked “out”. That is the answer."
+      ],
+      "example": {
+        "title": "x ∧ y",
+        "text": [
+          "The sheet for “x and y” has three small triangles. The upper two receive x and y. Each sends two copies down, one on each side, and turns the value into its opposite on the way. The lower triangle is the gate.",
+          "Only one copy of each is needed. The others run to the edge of the paper and stop there.",
+          "So the gate receives “not x” and “not y”. It is a NOR gate: it answers true only if both are false, that is, if x and y are both true."
+        ],
+        "figures": [
+          {
+            "model": "flat",
+            "formula": "x & y",
+            "assignment": {
+              "x": true,
+              "y": true
+            },
+            "caption": "x and y true: at the bottom, blue is to the right of red. The formula is true."
+          },
+          {
+            "model": "flat",
+            "formula": "x & y",
+            "assignment": {
+              "x": true,
+              "y": false
+            },
+            "caption": "x true, y false: blue has moved to the left of red. The formula is false."
+          },
+          {
+            "model": "flat",
+            "formula": "x & y",
+            "assignment": {
+              "x": true,
+              "y": false
+            },
+            "state": "paper",
+            "caption": "The same sheet once folded, held up to the light. Orange wires carry true, violet ones false."
+          }
+        ]
+      },
+      "why": [
+        "Fold a single mountain across a sheet, and the sheet closes like a book. Add a valley beside it, and the paper turns back and continues as before: that is a pleat. The valley can be on either side of the mountain, so a pleat has two states, like a switch.",
+        "Paper pressed flat obeys strict rules. For instance, around any point inside the sheet where creases meet, the number of mountains and the number of valleys always differ by exactly two. You cannot change one crease alone; its neighbours must follow.",
+        "In 2023, in an article called “Flat origami is Turing complete”, Thomas Hull and Inna Zakharevich used these rules to build logic gates, the basic components of a computer. The creases of a gate are placed so that, for each choice of the two inputs, only one way of folding them flat remains, and it puts the valley of the output on the correct side.",
+        "This model uses four of their gates. The triangles that bring the values turn them into their opposites, so each connective is folded with the gate that undoes this:",
+        {
+          "head": [
+            "Gate",
+            "Its output is true when",
+            "Used for"
+          ],
+          "rows": [
+            [
+              "NOR",
+              "both inputs are false",
+              "x ∧ y"
+            ],
+            [
+              "NAND",
+              "at least one input is false",
+              "x ∨ y"
+            ],
+            [
+              "OR",
+              "at least one input is true",
+              "¬(x ∧ y)"
+            ],
+            [
+              "AND",
+              "both inputs are true",
+              "¬(x ∨ y)"
+            ]
+          ]
+        },
+        "The other pieces are theirs too: triangles that copy a value and reverse it, and crossings that let two wires pass through each other. With them, gates can be connected into a circuit for any formula.",
+        "Hull and Zakharevich went further. They proved that flat origami is Turing complete: with a large enough sheet, folding paper flat can, in principle, carry out any computation that a computer can."
+      ],
+      "tryit": [
+        "Choose “Folded paper”, then the coloured version in the settings. Switch an input and watch the colours change along the wires.",
+        "Choose the drawing style “gadgets”, which names every piece, and compare x ∧ y with x ∨ y. The two copying triangles, marked TRI, stay the same; the gate at the bottom changes from NOR to NAND.",
+        "Enter x ⊕ y. Each variable is now needed twice, so its value must be copied and wires must cross. The drawing style “buses” colours the wires to help you follow them."
+      ],
+      "notes": [
+        "The sheet grows quickly with the formula: 3 small figures for x ∧ y, but 24 for x ⊕ y.",
+        "The wires that stop at the edge carry values that nobody needs. You can hide them in the settings, but the drawing is then no longer a real crease pattern.",
+        "The software checks the folds around every point, but not the order of the layers in the whole sheet. This is why the folded paper is drawn as if transparent.",
+        "Long formulas give a picture to look at rather than a sheet to fold by hand."
+      ],
+      "sources": [
+        {
+          "text": "Thomas C. Hull and Inna Zakharevich, “Flat origami is Turing Complete”, arXiv:2309.07932 (2023)",
+          "url": "https://arxiv.org/abs/2309.07932"
+        }
+      ]
+    },
     {
       "id": "rigid-pleat",
       "name": "Rigid folding",
@@ -144,6 +254,137 @@
         "Fold each input pleat evenly, equally steep on both sides of the ring. The rings for “and”, “or” and → can also take a few uneven shapes, which are not clear bits.",
         "In long formulas, some creases bend by only a tiny fraction of a degree.",
         "This is geometry, not yet an object. The panels have no thickness, and no real sheet has been tested. The software stops folding before two panels collide.",
+        "A formula that simplifies to plain “true” or “false” has no sheet, because there is nothing to fold."
+      ]
+    },
+    {
+      "id": "twist",
+      "name": "Twist mandala",
+      "tagline": "Several copies of one circuit around a centre that rises when the formula is true.",
+      "summary": "This is the rigid folding made symmetric. The same circuit is repeated around a central twist, all on one sheet. Every copy works out the value of the formula and sends it to the middle. If the formula is true, the middle rises. If it is false, the middle sinks.",
+      "see": [
+        "A star of six identical arms around a large central panel. Formulas with more than eight connectives have four arms.",
+        "In each arm, one ring of pleats for each connective, around a small panel of its own.",
+        "Narrow strips, the pleats, which join the rings to one another and to the centre. A pleat is gold when it carries 1 (true) and grey when it carries 0 (false).",
+        "The names of the variables around the edge, once or more in every arm."
+      ],
+      "read": [
+        "Look at the large panel in the middle. Red means that it has risen: the formula is true. Blue means that it has sunk: the formula is false.",
+        "The small panels are read in the same way. Each one gives the value of its part of the formula.",
+        "To follow the calculation, start at the names on the edge and go inwards, from ring to ring.",
+        "All the arms say the same thing, so you only need to read one."
+      ],
+      "example": {
+        "title": "x ∧ y",
+        "text": [
+          "“x and y” has one connective, so every arm has a single ring.",
+          "Take x and y true. All their pleats are gold, the six rings rise, and so does the centre: the formula is true.",
+          "Now take y false. The pleats of y turn grey, and so do those that lead to the centre. The rings and the centre sink: the formula is false."
+        ],
+        "figures": [
+          {
+            "model": "twist",
+            "formula": "x & y",
+            "assignment": {
+              "x": true,
+              "y": true
+            },
+            "caption": "x and y true: the centre is red. It has risen."
+          },
+          {
+            "model": "twist",
+            "formula": "x & y",
+            "assignment": {
+              "x": true,
+              "y": false
+            },
+            "caption": "x true, y false: the centre is blue. It has sunk."
+          }
+        ]
+      },
+      "why": [
+        "The arms work like the rigid folding. A pleat is a step in the paper, up for 1 and down for 0, and a ring of pleats can close only if its output is the correct one.",
+        "The centre is a ring too, but all its pleats play the same part: each one is the output of an arm. The arms are identical and receive the same values, so these pleats all step the same way.",
+        "If they all step up towards the middle, the middle ends up above the sheet. If they all step down, it ends up below. Its angles were chosen so that the ring closes exactly in both cases.",
+        "The copies are not needed for the logic, since one arm already knows the answer. They are there for the symmetry, and to turn a small step at the edge of a sheet into a movement that you can see in the middle."
+      ],
+      "tryit": [
+        "Choose “Show in 3D”, turn the sheet to see it from the side, and switch an input: the centre moves from one side to the other.",
+        "Compare x ∧ y with x ∨ y. The sheet is the same. Only the pleats that are fixed once and for all change, from 1 to 0; they are marked on the unfolded sheet.",
+        "Enter ((p → q) → p) → p, which is always true. The centre is red for every assignment."
+      ],
+      "notes": [
+        "You must fold all the pleats of a variable the same way, in every arm. The paper does not force you to.",
+        "Turn the sheet over, and up becomes down. The pleats marked 1 or 0 on the unfolded sheet tell you which side is up.",
+        "In long formulas, some creases bend very little, and the rings are small.",
+        "This is geometry with perfectly stiff panels. No real sheet has been tested.",
+        "For some long formulas, the software finds no way to place the arms without overlap, and says so.",
+        "A formula that simplifies to plain “true” or “false” has no sheet, because there is nothing to fold."
+      ]
+    },
+    {
+      "id": "blossom",
+      "name": "The blossom",
+      "tagline": "A branch in flower, whose centre opens when the formula is true.",
+      "summary": "The formula becomes a small plant cut from one sheet. You fold the tips of its branches, and the folds travel inwards from flower to flower. If the formula is true, they reach the gold centre, and it pops out of the plane. If it is false, the centre stays flat.",
+      "see": [
+        "A gold centre, with three identical branches around it.",
+        "Flowers of two colours: blue for “and”, red for “or”.",
+        "Tips with the name of a variable, or its opposite, such as ¬x.",
+        "Bands of paper that join the tips, the flowers and the centre. Each has one crease along its middle.",
+        "Strong colours where a value is true, and pale ones where it is false."
+      ],
+      "read": [
+        "Here, a value is a single crease. Folded means true; flat means false.",
+        "Fold the crease of every tip whose label is true. A tip marked ¬x is folded when x is false.",
+        "A blue flower passes a fold on only if both of its inputs are folded. A red flower needs only one.",
+        "Look at the centre. If it has popped, the formula is true. If it is flat, the formula is false."
+      ],
+      "example": {
+        "title": "x ∧ y",
+        "text": [
+          "“x and y” has one blue flower on each branch, with the tips x and y.",
+          "Take x and y true. Both creases enter the flower, a third one has to fold between them, and it runs on to the centre, which pops: the formula is true.",
+          "Now take y false. The fold of x goes straight across the flower and out on the other side. The band to the centre stays flat, and so does the centre: the formula is false."
+        ],
+        "figures": [
+          {
+            "model": "blossom",
+            "formula": "x & y",
+            "assignment": {
+              "x": true,
+              "y": true
+            },
+            "caption": "x and y true: the centre has popped."
+          },
+          {
+            "model": "blossom",
+            "formula": "x & y",
+            "assignment": {
+              "x": true,
+              "y": false
+            },
+            "caption": "x true, y false: a fold crosses each blue flower, but the centre is flat."
+          }
+        ]
+      },
+      "why": [
+        "Every flower is a single point where creases meet, and its panels are stiff. Such a point cannot fold in just any way: when some of its creases bend, the others must follow so that the paper neither tears nor bends elsewhere.",
+        "In a blue flower, the two inputs cross at a right angle. One fold alone can go straight across, as when you fold a sheet in half. Two folds that cross would block each other. They can both bend only if an extra crease between them bends too, and that crease is the output: “and”.",
+        "In a red flower, nothing continues the inputs on the other side. A fold that arrives cannot go straight on, so even one of them makes the output bend: “or”.",
+        "“Not” needs no flower. It is moved to the tips by the laws of De Morgan: ¬(x ∧ y) is the same as ¬x ∨ ¬y.",
+        "The centre has six creases, in turn mountain and valley. The three branches receive the same values, so either three equal folds arrive and it pops, or none does and it stays flat."
+      ],
+      "tryit": [
+        "Choose “Show in 3D” and move the “Folding” slider to watch the centre rise from the flat sheet.",
+        "Compare ¬(x ∧ y) with x ∧ y. The blue flowers become red, and the tips become ¬x and ¬y.",
+        "Enter x ⊕ y. Each branch has two blue flowers, “x but not y” and “y but not x”, joined by a red one."
+      ],
+      "notes": [
+        "A variable that is used several times has several tips. You must fold them all alike; the paper does not force you to.",
+        "Only the outline is cut. There is no cut inside the sheet.",
+        "The sheet does not fold flat. It is a relief, and some flowers point up while others point down.",
+        "With real paper, this is not certain to work. In computer simulations of elastic paper, formulas with more than one flower on a branch often got stuck. Take the drawings as exact geometry, not as tested instructions.",
         "A formula that simplifies to plain “true” or “false” has no sheet, because there is nothing to fold."
       ]
     },
@@ -615,6 +856,11 @@
     ],
     "rows": [
       [
+        "Flat folding",
+        "The value for one assignment, carried by wires through a circuit",
+        "always has “out” on its true side"
+      ],
+      [
         "Loom",
         "Whether an assignment is allowed: the sheet folds flat, or it does not",
         "folds flat every time"
@@ -653,6 +899,16 @@
         "Rigid folding",
         "The value for one assignment, forced by the paper itself",
         "always shows 1 at OUT"
+      ],
+      [
+        "Twist mandala",
+        "The value for one assignment, as a centre that rises or sinks",
+        "always has a red centre"
+      ],
+      [
+        "Blossom",
+        "The value for one assignment, as a centre that pops or stays flat",
+        "always pops"
       ]
     ]
   }

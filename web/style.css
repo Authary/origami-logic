@@ -75,6 +75,7 @@ body.helping { grid-template-columns:minmax(290px,340px) 1fr minmax(340px,430px)
 #help figcaption { font-size:14px; color:var(--soft); text-align:center; margin-top:6px; }
 #help details { border-top:1px solid var(--line); padding:10px 0; }
 #help details:first-of-type { margin-top:28px; }
+#help a { color:var(--blue); }
 #help summary { cursor:pointer; color:var(--blue); }
 #help details > :nth-child(2) { margin-top:10px; }
 #help dt { font-weight:bold; font-size:15px; } #help dd { margin:0 0 8px; }

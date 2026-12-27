@@ -162,7 +162,7 @@ class FoldingModel(ABC):
 
     def figure(self, formula: str, assignment: dict | None = None, state: str | None = None) -> str:
         """A picture for the explanations of the model, whatever the inputs of the user. `state`, for
-        a model that is folded in stages: "standing", "open" or "final"."""
+        a model that is folded in stages: "standing", "open" or "final"; "paper": the folded paper."""
         return self.to_svg(self.compile(formula), assignment)
 
     def scene(self, pattern, env) -> dict | None:

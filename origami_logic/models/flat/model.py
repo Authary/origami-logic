@@ -69,6 +69,11 @@ class FlatModel(FoldingModel):
         r = p.fold(env)
         return r.output, r.output_forced
 
+    def figure(self, formula, assignment=None, state=None) -> str:
+        if state == "paper":
+            return self.to_paper(self.compile(formula, colours="values"), assignment)
+        return super().figure(formula, assignment)
+
     def to_svg(self, p: FlatPattern, env=None) -> str:
         return p.circuit.svg(None if env is None else p.fold(env), env, style=p.style)
 
